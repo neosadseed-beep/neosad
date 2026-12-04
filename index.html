@@ -137,15 +137,28 @@ const ST = {O:'선정', '보류':'보류', X:'반려', '':'선정 대기'};
 const TIERS = [[0, 1000, '1천 미만', 'var(--t1)'], [1000, 3000, '1천~3천', 'var(--t2)'], [3000, 10000, '3천~1만', 'var(--t3s)'], [10000, 1e12, '1만 이상', 'var(--t4)']];
 $('back').href = BASE;
 
-// ── 캠페인 목록 ──
+// ── 캠페인 목록 (관리자 전용: 관리자 키가 있어야 열림, 이 브라우저에만 기억) ──
+const ADMIN = () => localStorage.getItem('neosad_admin_key') || '';
+function adminGate(msg) {
+  $('crumb').textContent = '관리자'; $('back').style.display = 'none'; document.title = '네오스애드';
+  $('app').innerHTML = `<div style="max-width:380px;margin:50px auto"><h1>네오스애드</h1>
+    <p class="lead" style="margin-bottom:16px">광고주님은 네오스애드에서 받은 캠페인 링크로 들어와 주세요.</p>
+    <form id="af"><input id="akey" type="password" placeholder="관리자 키" autocomplete="off"><div style="margin-top:10px"><button style="width:100%">관리자로 들어가기</button></div><div class="err" id="aerr">${esc(msg || '')}</div></form></div>`;
+  $('af').onsubmit = e => { e.preventDefault(); const v = $('akey').value.trim(); if (!v) return; localStorage.setItem('neosad_admin_key', v); showList(); };
+}
 async function showList() {
-  $('crumb').textContent = '인플루언서 선정'; $('back').style.display = 'none'; document.title = '네오스애드 인플루언서 선정';
-  $('app').innerHTML = `<h1>인플루언서 선정</h1><p class="lead">캠페인을 누르고 네오스애드에서 받은 비밀번호를 넣어 주세요.</p><div class="camps" id="camps"><div class="camp muted">불러오는 중…</div></div>`;
-  const r = await call({action:'campaigns'}).catch(() => ({error:'연결이 잠깐 안 돼요. 새로고침해 주세요.'}));
-  if (r.error) return $('camps').innerHTML = `<div class="camp err">${esc(r.error)}</div>`;
-  $('camps').innerHTML = r.campaigns.map(c => `<div class="camp" data-slug="${esc(c.slug)}" onclick="askPw(this)">
-      <div style="flex:1"><div class="nm">${esc(c.name)}</div><div class="meta">인플루언서 ${c.n}명 · ${esc(String(c.updated).slice(0, 10))} 업데이트</div><div class="pwbox"></div></div>
-      <span class="go">들어가기 →</span></div>`).join('') || '<div class="camp muted">진행 중인 캠페인이 없어요.</div>';
+  if (!ADMIN()) return adminGate();
+  $('crumb').textContent = '캠페인 목록 (관리자)'; $('back').style.display = 'none'; document.title = '네오스애드 캠페인 목록';
+  $('app').innerHTML = `<h1>캠페인 목록</h1><p class="lead">관리자만 보는 화면이에요. 캠페인을 누르고 비밀번호를 넣으면 광고주와 같은 화면으로 들어가요. 광고주에게는 각 캠페인 링크만 보내 주세요.</p>
+    <div class="camps" id="camps"><div class="camp muted">불러오는 중…</div></div>
+    <p style="margin-top:14px"><a href="#" class="muted" onclick="localStorage.removeItem('neosad_admin_key');adminGate();return false">이 브라우저에서 관리자 로그아웃</a></p>`;
+  const r = await call({action:'list', key:ADMIN()}).catch(() => ({error:'연결이 잠깐 안 돼요. 새로고침해 주세요.'}));
+  if (r.error) { if (/관리자/.test(r.error)) { localStorage.removeItem('neosad_admin_key'); return adminGate(r.error); } return $('camps').innerHTML = `<div class="camp err">${esc(r.error)}</div>`; }
+  $('camps').innerHTML = r.campaigns.slice().reverse().map(c => { const url = location.origin + BASE + encodeURIComponent(c.slug);
+    return `<div class="camp" data-slug="${esc(c.slug)}" onclick="askPw(this)">
+      <div style="flex:1"><div class="nm">${esc(c.name)}</div><div class="meta">인플루언서 ${c.n}명 · 선정 ${c.chosen}명 · ${esc(String(c.updated).slice(0, 10))} 업데이트</div><div class="pwbox"></div></div>
+      <button class="line" style="padding:6px 12px;font-size:13px" onclick="event.stopPropagation();navigator.clipboard.writeText('${url}').then(()=>toast('광고주 링크를 복사했어요'))">링크 복사</button>
+      <span class="go">들어가기 →</span></div>`; }).join('') || '<div class="camp muted">올라온 캠페인이 없어요.</div>';
 }
 function askPw(el) {
   if (el.classList.contains('open')) return;
@@ -166,7 +179,7 @@ function askPw(el) {
 
 // ── 캠페인 직접 주소로 들어온 경우 ──
 function showGate() {
-  $('crumb').textContent = SLUG; $('back').style.display = '';
+  $('crumb').textContent = SLUG; $('back').style.display = ADMIN() ? '' : 'none';
   $('app').innerHTML = `<div style="max-width:380px;margin:50px auto"><h1>${esc(SLUG)}</h1><p class="lead" style="margin-bottom:16px">네오스애드에서 받은 비밀번호를 넣어 주세요.</p>
     <form id="gf"><input id="gpw" type="password" placeholder="비밀번호" autocomplete="current-password" autofocus><div style="margin-top:10px"><button style="width:100%">들어가기</button></div><div class="err" id="gerr"></div></form></div>`;
   $('gf').onsubmit = async e => {
@@ -184,7 +197,7 @@ async function openCamp(pw, push) {
   PW = pw; sessionStorage.setItem('pw:' + SLUG, pw);
   if (push) history.pushState({}, '', BASE + encodeURIComponent(SLUG));
   NAME = r.name; ROWS = r.rows.map(x => ({...x, choice: x.choice || '', note: x.note || ''}));
-  $('crumb').textContent = NAME; $('back').style.display = ''; document.title = NAME + ' · 인플루언서 선정';
+  $('crumb').textContent = NAME; $('back').style.display = ADMIN() ? '' : 'none'; document.title = NAME + ' · 인플루언서 선정';
   $('app').innerHTML = `
     <div class="head">
       <div><h1>${esc(NAME)}</h1><p class="lead">아이디를 누르면 인스타그램 프로필이 새 창으로 열려요. 카드 아래에서 선정·보류·반려를 고르면 바로 저장되고, 언제든 바꿀 수 있어요.</p></div>
