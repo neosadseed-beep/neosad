@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>네오스애드 인플루언서 선정</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --ink:#1b1f1c; --sub:#69706b; --faint:#9aa09c; --line:#e2e5e1; --bg:#f4f4f0; --card:#fff;
+    --accent:#1f3b2d; --accent-soft:#e6eee8; --hold:#8a6a12; --hold-soft:#f6efd9; --no:#a8402b; --no-soft:#f6e6e1;
+    --t1:#dfe8e1; --t2:#a9c6b1; --t3:#5f957033; --t3s:#5f9570; --t4:#1f3b2d;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Pretendard, system-ui, sans-serif; color:var(--ink); background:var(--bg); font-size:15px; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  .top { background:var(--accent); color:#fff; }
+  .top .in { max-width:1180px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:14px; }
+  .top b { font-size:16px; letter-spacing:-.2px; }
+  .top a.back { margin-left:auto; font-size:14px; opacity:.85; text-decoration:none; }
+  .top a.back:hover { opacity:1; text-decoration:underline; }
+  main { max-width:1180px; margin:0 auto; padding:28px 24px 80px; }
+  h1 { font-size:24px; margin:0 0 6px; letter-spacing:-.4px; }
+  .lead { color:var(--sub); margin:0; line-height:1.55; }
+  input, select, textarea { font:inherit; border:1px solid var(--line); border-radius:6px; padding:9px 11px; width:100%; background:#fff; color:var(--ink); }
+  input:focus, select:focus, textarea:focus { outline:2px solid #1f3b2d33; border-color:var(--accent); }
+  button { font:inherit; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:6px; padding:9px 16px; cursor:pointer; white-space:nowrap; }
+  button.line { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  .err { color:var(--no); font-size:14px; min-height:20px; margin-top:8px; }
+  .muted { color:var(--sub); font-size:13px; }
+
+  /* 캠페인 목록 */
+  .camps { margin-top:22px; background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  .camp { display:flex; align-items:center; gap:16px; padding:18px 20px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .camp:last-child { border-bottom:0; }
+  .camp:hover { background:#fafaf7; }
+  .camp .nm { font-size:16px; font-weight:700; }
+  .camp .meta { color:var(--sub); font-size:13px; margin-top:3px; }
+  .camp .go { margin-left:auto; color:var(--accent); font-size:14px; font-weight:600; white-space:nowrap; }
+  .camp form { display:flex; gap:8px; margin-top:12px; max-width:360px; }
+  .camp.open { cursor:default; background:#fafaf7; }
+
+  /* 선정 화면 머리 */
+  .head { display:grid; grid-template-columns: 1fr auto; gap:28px; align-items:center; margin-bottom:22px; }
+  .tier { display:flex; gap:18px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 20px; }
+  .donut { width:104px; height:104px; border-radius:50%; position:relative; flex:none; }
+  .donut::after { content:''; position:absolute; inset:16px; background:#fff; border-radius:50%; }
+  .donut > div { position:absolute; inset:0; display:grid; place-items:center; z-index:1; text-align:center; line-height:1.15; }
+  .donut strong { font-size:22px; display:block; }
+  .donut span { font-size:11px; color:var(--sub); }
+  .tier h2 { font-size:14px; margin:0 0 2px; }
+  .tier ul { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:4px; font-size:13px; }
+  .tier li { display:flex; align-items:center; gap:8px; min-width:170px; }
+  .tier li i { width:10px; height:10px; border-radius:2px; display:inline-block; }
+  .tier li strong { margin-left:auto; font-variant-numeric:tabular-nums; }
+
+  .filters { display:grid; grid-template-columns: 2fr 1.2fr 1.2fr 1fr auto auto; gap:10px; align-items:end; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  .filters label { display:block; font-size:12px; color:var(--sub); margin:0 0 5px; }
+  .status { display:flex; gap:0; margin:18px 0 10px; border-bottom:1px solid var(--line); overflow-x:auto; }
+  .status button { background:none; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--sub); padding:10px 16px 11px; display:flex; gap:7px; align-items:baseline; }
+  .status button strong { color:var(--ink); font-size:15px; font-variant-numeric:tabular-nums; }
+  .status button.on { color:var(--ink); border-bottom-color:var(--ink); font-weight:600; }
+  .count { color:var(--sub); font-size:13px; margin:0 0 12px; }
+
+  /* 카드 */
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+  .card.s-O { border-color:#9fbfaa; box-shadow: inset 3px 0 0 var(--accent); }
+  .card.s-보류 { box-shadow: inset 3px 0 0 #d6b85a; }
+  .card.s-X { opacity:.72; }
+  .who { display:flex; align-items:center; gap:12px; }
+  .av { width:44px; height:44px; border-radius:50%; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; font-weight:700; font-size:17px; flex:none; text-transform:uppercase; }
+  .who a { text-decoration:none; min-width:0; }
+  .who a strong { display:block; font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .who a small { color:var(--sub); font-size:12px; }
+  .who a:hover strong { text-decoration:underline; }
+  .badge { margin-left:auto; font-size:12px; padding:3px 8px; border-radius:4px; background:#f0f0ec; color:var(--sub); white-space:nowrap; }
+  .badge.s-O { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+  .badge.s-보류 { background:var(--hold-soft); color:var(--hold); font-weight:600; }
+  .badge.s-X { background:var(--no-soft); color:var(--no); font-weight:600; }
+  .stats { display:grid; grid-template-columns: repeat(4, 1fr); border:1px solid var(--line); border-radius:6px; }
+  .stats div { padding:9px 8px; text-align:center; }
+  .stats div + div { border-left:1px solid var(--line); }
+  .stats span { display:block; font-size:11px; color:var(--sub); margin-bottom:3px; }
+  .stats strong { font-size:15px; font-variant-numeric:tabular-nums; }
+  .note label { display:block; font-size:12px; color:var(--sub); margin-bottom:4px; }
+  .note textarea { min-height:58px; resize:vertical; font-size:14px; }
+  .note .row { display:flex; justify-content:space-between; align-items:center; margin-top:6px; }
+  .note .row button { padding:6px 12px; font-size:13px; }
+  .pick { display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; }
+  .pick button { background:#fff; color:var(--sub); border-color:var(--line); padding:9px 0; font-size:14px; }
+  .pick button.O.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .pick button.H.on { background:var(--hold-soft); border-color:#d6b85a; color:var(--hold); font-weight:600; }
+  .pick button.X.on { background:var(--no-soft); border-color:#e0a99b; color:var(--no); font-weight:600; }
+  .pick.saving { opacity:.5; pointer-events:none; }
+  .empty { color:var(--sub); padding:50px 0; text-align:center; grid-column:1/-1; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:6px; font-size:14px; display:none; }
+
+  @media (max-width: 900px) {
+    .head { grid-template-columns:1fr; }
+    .filters { grid-template-columns: 1fr 1fr; }
+    .filters .wide { grid-column:1/-1; }
+  }
+  @media (max-width: 560px) {
+    main { padding:20px 14px 60px; } .top .in { padding:12px 14px; }
+    h1 { font-size:20px; }
+    .grid { grid-template-columns:1fr; }
+    .tier { flex-direction:row; }
+  }
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><b>네오스애드</b><span id="crumb" style="opacity:.8;font-size:14px">인플루언서 선정</span><a class="back" id="back" href="#" style="display:none">캠페인 목록</a></div></div>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+<script>
+// ▼ 구글 Apps Script 웹 앱 주소 (수집기가 자동으로 채워요)
+const API = "https://script.google.com/macros/s/AKfycbxKzmwBc_w-lriMktImN6msOvklydqfudytmK6WGKpxD7GO3nr6KM2gg6Lp98vzbTH1fQ/exec";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n == null || n === '' ? '-' : Number(n).toLocaleString('ko-KR');
+async function call(body) {
+  const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)});
+  return r.json();
+}
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 1800); }
+
+// 주소: /neosad/ → 캠페인 목록,  /neosad/브랜드-1차 → 그 캠페인 (비밀번호)
+const parts = location.pathname.split('/').filter(Boolean);
+const BASE = '/' + (parts[0] || '') + '/';
+let SLUG = new URLSearchParams(location.search).get('c') || decodeURIComponent(parts.slice(1).join('/') || '');
+let PW = '', ROWS = [], NAME = '', TAB = '전체';
+const ST = {O:'선정', '보류':'보류', X:'반려', '':'선정 대기'};
+const TIERS = [[0, 1000, '1천 미만', 'var(--t1)'], [1000, 3000, '1천~3천', 'var(--t2)'], [3000, 10000, '3천~1만', 'var(--t3s)'], [10000, 1e12, '1만 이상', 'var(--t4)']];
+$('back').href = BASE;
+
+// ── 캠페인 목록 ──
+async function showList() {
+  $('crumb').textContent = '인플루언서 선정'; $('back').style.display = 'none'; document.title = '네오스애드 인플루언서 선정';
+  $('app').innerHTML = `<h1>인플루언서 선정</h1><p class="lead">캠페인을 누르고 네오스애드에서 받은 비밀번호를 넣어 주세요.</p><div class="camps" id="camps"><div class="camp muted">불러오는 중…</div></div>`;
+  const r = await call({action:'campaigns'}).catch(() => ({error:'연결이 잠깐 안 돼요. 새로고침해 주세요.'}));
+  if (r.error) return $('camps').innerHTML = `<div class="camp err">${esc(r.error)}</div>`;
+  $('camps').innerHTML = r.campaigns.map(c => `<div class="camp" data-slug="${esc(c.slug)}" onclick="askPw(this)">
+      <div style="flex:1"><div class="nm">${esc(c.name)}</div><div class="meta">인플루언서 ${c.n}명 · ${esc(String(c.updated).slice(0, 10))} 업데이트</div><div class="pwbox"></div></div>
+      <span class="go">들어가기 →</span></div>`).join('') || '<div class="camp muted">진행 중인 캠페인이 없어요.</div>';
+}
+function askPw(el) {
+  if (el.classList.contains('open')) return;
+  document.querySelectorAll('.camp.open').forEach(x => { x.classList.remove('open'); x.querySelector('.pwbox').innerHTML = ''; });
+  el.classList.add('open');
+  const slug = el.dataset.slug;
+  el.querySelector('.pwbox').innerHTML = `<form onsubmit="return false"><input type="password" placeholder="비밀번호" autocomplete="current-password"><button>확인</button></form><div class="err"></div>`;
+  const f = el.querySelector('form'), inp = f.querySelector('input'), err = el.querySelector('.err');
+  inp.focus();
+  f.onsubmit = async e => {
+    e.preventDefault(); if (!inp.value) return;
+    err.textContent = '확인하고 있어요…';
+    SLUG = slug;
+    const m = await openCamp(inp.value, true).catch(() => '연결이 잠깐 안 돼요. 다시 눌러 주세요.');
+    if (m) err.textContent = m;
+  };
+}
+
+// ── 캠페인 직접 주소로 들어온 경우 ──
+function showGate() {
+  $('crumb').textContent = SLUG; $('back').style.display = '';
+  $('app').innerHTML = `<div style="max-width:380px;margin:50px auto"><h1>${esc(SLUG)}</h1><p class="lead" style="margin-bottom:16px">네오스애드에서 받은 비밀번호를 넣어 주세요.</p>
+    <form id="gf"><input id="gpw" type="password" placeholder="비밀번호" autocomplete="current-password" autofocus><div style="margin-top:10px"><button style="width:100%">들어가기</button></div><div class="err" id="gerr"></div></form></div>`;
+  $('gf').onsubmit = async e => {
+    e.preventDefault(); const v = $('gpw').value; if (!v) return;
+    $('gerr').textContent = '확인하고 있어요…';
+    const m = await openCamp(v).catch(() => '연결이 잠깐 안 돼요. 다시 눌러 주세요.');
+    if (m) $('gerr').textContent = m;
+  };
+}
+
+// ── 선정 화면 ──
+async function openCamp(pw, push) {
+  const r = await call({action:'open', slug:SLUG, pw});
+  if (r.error) return r.error;
+  PW = pw; sessionStorage.setItem('pw:' + SLUG, pw);
+  if (push) history.pushState({}, '', BASE + encodeURIComponent(SLUG));
+  NAME = r.name; ROWS = r.rows.map(x => ({...x, choice: x.choice || '', note: x.note || ''}));
+  $('crumb').textContent = NAME; $('back').style.display = ''; document.title = NAME + ' · 인플루언서 선정';
+  $('app').innerHTML = `
+    <div class="head">
+      <div><h1>${esc(NAME)}</h1><p class="lead">아이디를 누르면 인스타그램 프로필이 새 창으로 열려요. 카드 아래에서 선정·보류·반려를 고르면 바로 저장되고, 언제든 바꿀 수 있어요.</p></div>
+      <section class="tier" id="tier"></section>
+    </div>
+    <section class="filters">
+      <div class="wide"><label>인스타그램 아이디</label><input id="fq" type="search" placeholder="아이디 일부를 입력하세요" oninput="render()"></div>
+      <div><label>팔로워</label><select id="ft" onchange="render()"><option value="">전체</option>${TIERS.map((t, i) => `<option value="${i}">${t[2]}</option>`).join('')}</select></div>
+      <div><label>릴스 평균 조회수 최소</label><input id="fv" type="number" min="0" placeholder="예: 1000" oninput="render()"></div>
+      <div><label>정렬</label><select id="fs" onchange="render()"><option value="f-">팔로워 많은 순</option><option value="f+">팔로워 적은 순</option><option value="v-">조회수 높은 순</option><option value="p-">게시글 많은 순</option></select></div>
+      <button class="line" onclick="resetF()">초기화</button>
+      <button onclick="download()">선정 목록 엑셀</button>
+    </section>
+    <nav class="status" id="status"></nav>
+    <p class="count" id="count"></p>
+    <section class="grid" id="grid"></section>`;
+  drawTier(); render();
+}
+function tierOf(f) { return TIERS.findIndex(([lo, hi]) => (f || 0) >= lo && (f || 0) < hi); }
+function drawTier() {
+  const n = ROWS.length, cnt = TIERS.map((_, i) => ROWS.filter(r => tierOf(r.followers) === i).length);
+  let acc = 0;
+  const grad = TIERS.map((t, i) => { const a = acc; acc += n ? cnt[i] / n * 100 : 0; return `${t[3]} ${a}% ${acc}%`; }).join(', ');
+  $('tier').innerHTML = `<div class="donut" style="background:conic-gradient(${n ? grad : '#eee 0 100%'})"><div><div><strong>${n}</strong><span>전체 계정</span></div></div></div>
+    <div><h2>팔로워 분포</h2><div class="muted">캠페인 전체 기준</div><ul>${TIERS.map((t, i) => `<li><i style="background:${t[3]}"></i>${t[2]}<strong>${cnt[i]}명</strong></li>`).join('')}</ul></div>`;
+}
+function resetF() { $('fq').value = ''; $('ft').value = ''; $('fv').value = ''; $('fs').value = 'f-'; render(); }
+function filtered() {
+  const q = $('fq').value.trim().toLowerCase(), t = $('ft').value, v = Number($('fv').value) || 0;
+  return ROWS.filter(r => (!q || r.username.toLowerCase().includes(q)) && (t === '' || tierOf(r.followers) === Number(t)) && (!v || (r.reels_avg || 0) >= v));
+}
+function render() {
+  const base = filtered();
+  const tabs = ['전체', '선정 대기', '선정', '보류', '반려'];
+  const cnt = Object.fromEntries(tabs.map(t => [t, t === '전체' ? base.length : base.filter(r => ST[r.choice] === t).length]));
+  $('status').innerHTML = tabs.map(t => `<button class="${t === TAB ? 'on' : ''}" onclick="TAB='${t}';render()"><span>${t}</span><strong>${cnt[t]}</strong></button>`).join('');
+  const s = $('fs').value, key = {f:'followers', v:'reels_avg', p:'posts'}[s[0]], dir = s[1] === '-' ? -1 : 1;
+  const rs = base.filter(r => TAB === '전체' || ST[r.choice] === TAB).sort((a, b) => ((a[key] ?? -1) - (b[key] ?? -1)) * dir);
+  $('count').textContent = `${TAB} ${rs.length}명 · 전체 선정 ${ROWS.filter(r => r.choice === 'O').length}명`;
+  $('grid').innerHTML = rs.map(card).join('') || '<div class="empty">조건에 맞는 인플루언서가 없어요</div>';
+}
+function card(r) {
+  const u = esc(r.username), sc = r.choice ? 's-' + esc(r.choice) : '';
+  return `<article class="card ${sc}" id="c-${u}">
+    <div class="who"><div class="av">${u.replace(/[^a-z0-9]/gi, '').slice(0, 1) || '@'}</div>
+      <a href="https://www.instagram.com/${encodeURIComponent(r.username)}/" target="_blank" rel="noopener noreferrer"><strong>@${u}</strong><small>인스타그램에서 보기 ↗</small></a>
+      <span class="badge ${sc}">${ST[r.choice]}</span></div>
+    <div class="stats"><div><span>팔로워</span><strong>${fmt(r.followers)}</strong></div><div><span>게시글</span><strong>${fmt(r.posts)}</strong></div>
+      <div><span>릴스</span><strong>${esc(r.reels_count || '-')}</strong></div><div><span>릴스 평균 조회</span><strong>${fmt(r.reels_avg)}</strong></div></div>
+    <div class="note"><label>참고사항</label><textarea maxlength="500" placeholder="협업 관련 참고사항을 남겨 주세요" oninput="this.closest('.note').querySelector('button').disabled = this.value === (ROWS.find(x => x.username === '${u}').note || '')">${esc(r.note)}</textarea>
+      <div class="row"><span class="muted"></span><button class="line" disabled onclick="saveNote('${u}', this)">참고사항 저장</button></div></div>
+    <div class="pick">${[['O', 'O', '선정'], ['보류', 'H', '보류'], ['X', 'X', '반려']].map(([v, c, t]) =>
+      `<button class="${c} ${r.choice === v ? 'on' : ''}" onclick="choose('${u}', '${v}', this)">${t}</button>`).join('')}</div>
+  </article>`;
+}
+async function choose(username, v, btn) {
+  const r = ROWS.find(x => x.username === username); if (!r) return;
+  const next = r.choice === v ? '' : v;  // 같은 버튼 한 번 더 누르면 선정 대기로
+  const box = btn.closest('.pick'); box.classList.add('saving');
+  const res = await call({action:'choose', slug:SLUG, pw:PW, username, choice:next}).catch(() => ({error:'저장이 안 됐어요. 다시 눌러 주세요.'}));
+  box.classList.remove('saving');
+  if (res.error) return alert(res.error);
+  r.choice = next; render(); toast(`@${username} ${ST[next]}`);
+}
+async function saveNote(username, btn) {
+  const r = ROWS.find(x => x.username === username), ta = btn.closest('.note').querySelector('textarea');
+  btn.disabled = true;
+  const res = await call({action:'note', slug:SLUG, pw:PW, username, note:ta.value}).catch(() => ({error:'저장이 안 됐어요. 다시 눌러 주세요.'}));
+  if (res.error) { btn.disabled = false; return alert(res.error); }
+  r.note = ta.value; toast('참고사항을 저장했어요');
+}
+function download() {
+  const rs = ROWS.filter(r => r.choice === 'O');
+  if (!rs.length) return alert('아직 선정한 인플루언서가 없어요.');
+  const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+  const lines = [['아이디', '프로필 링크', '팔로워', '게시글', '릴스', '릴스 평균 조회수', '참고사항'].map(q).join(',')]
+    .concat(rs.map(r => [r.username, `https://www.instagram.com/${r.username}/`, r.followers, r.posts, r.reels_count, r.reels_avg, r.note].map(q).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'}));
+  a.download = `${NAME}_선정목록.csv`; a.click();
+}
+
+// ── 시작 ──
+function start() {
+  if (!/^https?:\/\//.test(API)) {
+    $('app').innerHTML = '<h1>아직 연결 전이에요</h1><p class="lead">수집기 config.json의 adv_api_url에 Apps Script 웹 앱 주소를 넣고 수집기를 다시 켜면, 깃허브에 올릴 파일이 새로 만들어져요.</p>';
+    return;
+  }
+  if (!SLUG) return showList();
+  const saved = sessionStorage.getItem('pw:' + SLUG);
+  showGate();
+  if (saved) openCamp(saved).then(m => { if (m) showGate(); });
+}
+window.onpopstate = () => { SLUG = decodeURIComponent(location.pathname.split('/').filter(Boolean).slice(1).join('/') || ''); start(); };
+start();
+</script>
+</body>
+</html>
