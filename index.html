@@ -131,6 +131,9 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.style.display 
 // 주소: /neosad/ → 캠페인 목록,  /neosad/브랜드-1차 → 그 캠페인 (비밀번호)
 const parts = location.pathname.split('/').filter(Boolean);
 const BASE = '/' + (parts[0] || '') + '/';
+// 틱톡 캠페인은 주소가 '틱톡-'으로 시작 → 글자·링크를 틱톡용으로
+const P = () => /^틱톡-/.test(SLUG || '') ? {nm:'틱톡', posts:'영상 수', reels:'총 좋아요', avg:'최근 영상 평균 조회', url:u => 'https://www.tiktok.com/@' + encodeURIComponent(u)}
+  : {nm:'인스타그램', posts:'게시글', reels:'릴스', avg:'릴스 평균 조회', url:u => 'https://www.instagram.com/' + encodeURIComponent(u) + '/'};
 let SLUG = new URLSearchParams(location.search).get('c') || decodeURIComponent(parts.slice(1).join('/') || '');
 let PW = '', ROWS = [], NAME = '', TAB = '전체';
 const ST = {O:'선정', '보류':'보류', X:'반려', '':'선정 대기'};
@@ -200,14 +203,14 @@ async function openCamp(pw, push) {
   $('crumb').textContent = NAME; $('back').style.display = ADMIN() ? '' : 'none'; document.title = NAME + ' · 인플루언서 선정';
   $('app').innerHTML = `
     <div class="head">
-      <div><h1>${esc(NAME)}</h1><p class="lead">아이디를 누르면 인스타그램 프로필이 새 창으로 열려요. 카드 아래에서 선정·보류·반려를 고르면 바로 저장되고, 언제든 바꿀 수 있어요.</p></div>
+      <div><h1>${esc(NAME)}</h1><p class="lead">아이디를 누르면 ${P().nm} 프로필이 새 창으로 열려요. 카드 아래에서 선정·보류·반려를 고르면 바로 저장되고, 언제든 바꿀 수 있어요.</p></div>
       <section class="tier" id="tier"></section>
     </div>
     <section class="filters">
-      <div class="wide"><label>인스타그램 아이디</label><input id="fq" type="search" placeholder="아이디 일부를 입력하세요" oninput="render()"></div>
+      <div class="wide"><label>${P().nm} 아이디</label><input id="fq" type="search" placeholder="아이디 일부를 입력하세요" oninput="render()"></div>
       <div><label>팔로워</label><select id="ft" onchange="render()"><option value="">전체</option>${TIERS.map((t, i) => `<option value="${i}">${t[2]}</option>`).join('')}</select></div>
-      <div><label>릴스 평균 조회수 최소</label><input id="fv" type="number" min="0" placeholder="예: 1000" oninput="render()"></div>
-      <div><label>정렬</label><select id="fs" onchange="render()"><option value="f-">팔로워 많은 순</option><option value="f+">팔로워 적은 순</option><option value="v-">조회수 높은 순</option><option value="p-">게시글 많은 순</option></select></div>
+      <div><label>${P().avg} 최소</label><input id="fv" type="number" min="0" placeholder="예: 1000" oninput="render()"></div>
+      <div><label>정렬</label><select id="fs" onchange="render()"><option value="f-">팔로워 많은 순</option><option value="f+">팔로워 적은 순</option><option value="v-">조회수 높은 순</option><option value="p-">${P().posts} 많은 순</option></select></div>
       <button class="line" onclick="resetF()">초기화</button>
       <button onclick="download()">선정 목록 엑셀</button>
     </section>
@@ -243,10 +246,10 @@ function card(r) {
   const u = esc(r.username), sc = r.choice ? 's-' + esc(r.choice) : '';
   return `<article class="card ${sc}" id="c-${u}">
     <div class="who"><div class="av">${u.replace(/[^a-z0-9]/gi, '').slice(0, 1) || '@'}</div>
-      <a href="https://www.instagram.com/${encodeURIComponent(r.username)}/" target="_blank" rel="noopener noreferrer"><strong>@${u}</strong><small>인스타그램에서 보기 ↗</small></a>
+      <a href="${P().url(r.username)}" target="_blank" rel="noopener noreferrer"><strong>@${u}</strong><small>${P().nm}에서 보기 ↗</small></a>
       <span class="badge ${sc}">${ST[r.choice]}</span></div>
-    <div class="stats"><div><span>팔로워</span><strong>${fmt(r.followers)}</strong></div><div><span>게시글</span><strong>${fmt(r.posts)}</strong></div>
-      <div><span>릴스</span><strong>${esc(r.reels_count || '-')}</strong></div><div><span>릴스 평균 조회</span><strong>${fmt(r.reels_avg)}</strong></div></div>
+    <div class="stats"><div><span>팔로워</span><strong>${fmt(r.followers)}</strong></div><div><span>${P().posts}</span><strong>${fmt(r.posts)}</strong></div>
+      <div><span>${P().reels}</span><strong>${esc(r.reels_count || '-')}</strong></div><div><span>${P().avg}</span><strong>${fmt(r.reels_avg)}</strong></div></div>
     <div class="note"><label>참고사항</label><textarea maxlength="500" placeholder="협업 관련 참고사항을 남겨 주세요" oninput="this.closest('.note').querySelector('button').disabled = this.value === (ROWS.find(x => x.username === '${u}').note || '')">${esc(r.note)}</textarea>
       <div class="row"><span class="muted"></span><button class="line" disabled onclick="saveNote('${u}', this)">참고사항 저장</button></div></div>
     <div class="pick">${[['O', 'O', '선정'], ['보류', 'H', '보류'], ['X', 'X', '반려']].map(([v, c, t]) =>
@@ -273,8 +276,8 @@ function download() {
   const rs = ROWS.filter(r => r.choice === 'O');
   if (!rs.length) return alert('아직 선정한 인플루언서가 없어요.');
   const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
-  const lines = [['아이디', '프로필 링크', '팔로워', '게시글', '릴스', '릴스 평균 조회수', '참고사항'].map(q).join(',')]
-    .concat(rs.map(r => [r.username, `https://www.instagram.com/${r.username}/`, r.followers, r.posts, r.reels_count, r.reels_avg, r.note].map(q).join(',')));
+  const lines = [['아이디', '프로필 링크', '팔로워', P().posts, P().reels, P().avg, '참고사항'].map(q).join(',')]
+    .concat(rs.map(r => [r.username, P().url(r.username), r.followers, r.posts, r.reels_count, r.reels_avg, r.note].map(q).join(',')));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'}));
   a.download = `${NAME}_선정목록.csv`; a.click();
