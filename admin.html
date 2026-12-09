@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>네오스애드 시딩 관리자</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --ink:#1b1f1c; --sub:#69706b; --faint:#9aa09c; --line:#e2e5e1; --bg:#f4f4f0; --card:#fff;
+    --accent:#1f3b2d; --accent-dark:#152a20; --accent-soft:#e6eee8;
+    --hold:#8a6a12; --hold-soft:#f6efd9; --no:#a8402b; --no-soft:#f6e6e1; --sus:#fbefeb;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Pretendard, system-ui, sans-serif; color:var(--ink); background:var(--bg); font-size:15px; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  .top { background:var(--accent); color:#fff; }
+  .top .in { max-width:1280px; margin:0 auto; padding:12px 24px; display:flex; align-items:center; gap:14px; }
+  .top b { font-size:16px; letter-spacing:-.2px; }
+  .top .crumb { opacity:.8; font-size:14px; }
+  .top button { margin-left:auto; background:transparent; border-color:#ffffff88; color:#fff; padding:7px 14px; font-size:14px; }
+  .top button:hover { background:#ffffff1a; border-color:#fff; }
+  main { max-width:1280px; margin:0 auto; padding:28px 24px 90px; }
+  h1 { font-size:24px; margin:0; letter-spacing:-.4px; }
+  h2 { font-size:17px; margin:0 0 6px; letter-spacing:-.2px; }
+  .lead { color:var(--sub); margin:6px 0 0; line-height:1.55; }
+  .muted { color:var(--sub); font-size:13px; line-height:1.5; }
+  .red { color:var(--no); }
+
+  input, select { font:inherit; border:1px solid #d3d7d2; border-radius:6px; padding:10px 12px; width:100%; background:#fff; color:var(--ink); }
+  input:focus, select:focus { outline:2px solid #1f3b2d33; border-color:var(--accent); }
+  input[type=checkbox] { width:18px; height:18px; margin:0; accent-color:var(--accent); }
+
+  /* 버튼: 채운 버튼 = 주요 동작, 테두리 버튼 = 보조 동작 */
+  button { font:inherit; font-weight:600; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:6px; padding:10px 18px; cursor:pointer; white-space:nowrap; }
+  button:hover { background:var(--accent-dark); }
+  button.line { background:#fff; color:var(--accent); }
+  button.line:hover { background:var(--accent-soft); }
+  button.big { padding:15px 22px; font-size:16px; width:100%; }
+  button.small { padding:7px 12px; font-size:13px; }
+  button:disabled, button:disabled:hover { opacity:.45; cursor:default; background:var(--accent); }
+  button.line:disabled:hover { background:#fff; }
+  .err { color:var(--no); font-size:14px; min-height:20px; margin-top:8px; }
+
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:20px 22px; }
+
+  /* 표 */
+  .tw { overflow-x:auto; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  table.t { width:100%; border-collapse:collapse; font-size:14px; }
+  .t th { text-align:left; font-size:12.5px; color:var(--sub); font-weight:600; padding:11px 14px; border-bottom:1px solid var(--line); background:#fafaf7; white-space:nowrap; }
+  .t td { padding:12px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .t tr:last-child td { border-bottom:0; }
+  .t .n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .t .nw { white-space:nowrap; }
+  .t tr.go { cursor:pointer; }
+  .t tr.go:hover td { background:#f7f8f4; }
+  .t tr.go td.arrow { color:var(--accent); font-weight:600; white-space:nowrap; text-align:right; }
+  .t tr.sus td { background:var(--sus); }
+  .t td a.id { font-weight:600; text-decoration:none; }
+  .t td a.id:hover { text-decoration:underline; }
+  .t .sus-note { color:var(--no); font-size:12px; margin-top:4px; font-weight:600; }
+  .t .sus-why { color:#a9705f; font-size:12px; margin-top:1px; }
+  .t .empty { text-align:center; color:var(--sub); padding:40px 0; }
+  .num-new { color:var(--accent); font-weight:700; }
+
+  /* 캠페인 목록 */
+  .listhead { display:flex; align-items:flex-end; gap:16px; margin-bottom:18px; }
+  .listhead > button { margin-left:auto; }
+  .newbox { margin-bottom:18px; }
+  .newbox .row { display:grid; grid-template-columns: 1fr auto; gap:14px; align-items:end; margin-top:14px; }
+  .fl { display:block; font-size:13px; color:var(--sub); margin:0 0 6px; font-weight:500; }
+  .seg { display:flex; }
+  .seg button { background:#fff; color:var(--sub); border-color:#d3d7d2; font-weight:500; padding:10px 18px; }
+  .seg button:first-child { border-radius:6px 0 0 6px; }
+  .seg button:last-child { border-radius:0 6px 6px 0; border-left:0; }
+  .seg button.on { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600; }
+  .seg button:not(.on):hover { background:#f4f6f3; }
+  .newbox .btns { display:flex; gap:8px; margin-top:16px; }
+
+  /* 캠페인 화면 */
+  .chead { display:flex; align-items:flex-start; gap:16px; }
+  .chead .hbtn { margin-left:auto; display:flex; gap:8px; }
+  .chead .kind { font-size:13px; color:var(--sub); margin-bottom:4px; }
+  .renamebox { display:flex; gap:8px; max-width:520px; }
+  .sumline { margin:14px 0 0; padding:13px 16px; background:#fff; border:1px solid var(--line); border-radius:8px; font-size:14.5px; color:var(--sub); line-height:1.7; }
+  .sumline b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  .sumline b.red { color:var(--no); }
+  .sumline .sep { color:#c9cdc8; margin:0 8px; }
+
+  .tabs { display:flex; margin:24px 0 20px; border-bottom:1px solid var(--line); overflow-x:auto; }
+  .tabs button { background:none; border:0; border-bottom:3px solid transparent; border-radius:0; color:var(--sub); padding:12px 20px 11px; font-size:16px; font-weight:500; }
+  .tabs button:hover { background:none; color:var(--ink); }
+  .tabs button.on { color:var(--ink); border-bottom-color:var(--accent); font-weight:700; }
+  .tabs button small { font-size:14px; color:var(--sub); font-weight:500; margin-left:4px; }
+
+  .acts { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px; }
+  .acts .muted { margin:9px 2px 0; }
+  .filters { display:flex; flex-wrap:wrap; gap:12px 18px; align-items:flex-end; margin-bottom:14px; padding:14px 18px; }
+  .filters .q { flex:1 1 260px; }
+  .filters .w { flex:0 0 170px; }
+  .chk { display:flex; align-items:center; gap:8px; font-size:14px; padding:10px 0; cursor:pointer; user-select:none; white-space:nowrap; }
+  .count { color:var(--sub); font-size:13.5px; margin:0 0 10px; }
+  .more { margin:12px 2px 0; padding:12px 16px; background:#fff; border:1px solid var(--line); border-radius:8px; font-size:14px; }
+
+  .bgrid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .bgrid .muted { margin:0 0 16px; }
+  .warn { border:1px solid #e0a99b; background:var(--no-soft); color:var(--no); border-radius:6px; padding:11px 14px; font-size:14px; font-weight:600; margin:0 0 14px; }
+  .ok { color:var(--accent); font-size:13.5px; margin:0 0 14px; }
+  .frow { display:grid; grid-template-columns:110px 1fr auto; gap:10px; align-items:center; }
+  .frow + .frow { margin-top:10px; }
+  .frow .fl { margin:0; }
+  .frow input[readonly] { background:#f7f8f5; color:var(--sub); }
+  .info { margin:16px 0 0; font-size:14px; color:var(--sub); }
+  .status { display:flex; margin:18px 0 12px; border-bottom:1px solid var(--line); overflow-x:auto; }
+  .status button { background:none; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--sub); padding:10px 16px 11px; font-weight:500; display:flex; gap:7px; align-items:baseline; }
+  .status button:hover { background:none; color:var(--ink); }
+  .status button strong { color:var(--ink); font-size:15px; font-variant-numeric:tabular-nums; }
+  .status button.on { color:var(--ink); border-bottom-color:var(--ink); font-weight:600; }
+  .ch-O { color:var(--accent); font-weight:700; }
+  .ch-보류 { color:var(--hold); font-weight:700; }
+  .ch-X { color:var(--no); font-weight:700; }
+  .ch- { color:var(--faint); }
+  .t td.note { color:var(--sub); font-size:13.5px; max-width:340px; }
+  .t th.ck, .t td.ck { width:44px; padding-right:0; }
+  .t td.ck input, .t th.ck input { cursor:pointer; vertical-align:middle; }
+  .t td.ck input:disabled { cursor:default; opacity:.4; }
+  .t tr.picked td { background:#f1f6f2; }
+  .selbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin:0 0 12px; padding:14px 18px; }
+  .selbar .what { font-size:14px; color:var(--sub); margin-right:auto; }
+  .selbar .what b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  .selbar .clear { background:none; border:0; color:var(--sub); font-weight:500; padding:10px 6px; text-decoration:underline; }
+  .selbar .clear:hover { background:none; color:var(--ink); }
+  .howto { margin:16px 0 0; padding:13px 16px; background:#fff; border:1px solid var(--line); border-radius:8px; font-size:14px; color:var(--sub); line-height:1.65; }
+  .howto b { color:var(--ink); }
+  .way { margin-bottom:18px; }
+  .way h3 { font-size:15px; margin:0 0 9px 2px; letter-spacing:-.2px; }
+  .way h3 span { font-weight:500; color:var(--sub); font-size:13.5px; margin-left:6px; }
+  .way .acts { margin-bottom:0; }
+  .caution { margin-top:14px; border:1px solid #e3cf8f; background:var(--hold-soft); border-radius:6px; padding:12px 14px; font-size:13.5px; color:var(--hold); line-height:1.6; }
+  .caution + .caution { margin-top:8px; }
+  .caution b { font-size:14px; }
+  .caution .ids { color:#6d5410; word-break:break-all; margin-top:3px; }
+  .res .note-row th { font-size:13px; color:var(--sub); padding:0 0 10px; }
+
+  /* 안내창 */
+  .dim { position:fixed; inset:0; background:#1b1f1c66; display:flex; align-items:center; justify-content:center; padding:16px; z-index:10; }
+  .box { background:#fff; border-radius:8px; width:100%; max-width:460px; padding:24px 24px 20px; max-height:90vh; overflow:auto; }
+  .box h2 { font-size:19px; margin-bottom:14px; }
+  .res { width:100%; border-collapse:collapse; font-size:14.5px; }
+  .res th { text-align:left; font-weight:500; color:var(--sub); padding:10px 0; border-bottom:1px solid var(--line); }
+  .res td { text-align:right; font-weight:700; padding:10px 0; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .res .sub td, .res .sub th { border-bottom:0; padding-top:0; }
+  .box .btns { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:11px 18px; border-radius:6px; font-size:14px; display:none; z-index:20; max-width:90vw; }
+
+  @media (max-width: 900px) {
+    .acts, .bgrid { grid-template-columns:1fr; }
+    .chead { flex-direction:column; }
+    .chead .hbtn { margin-left:0; }
+  }
+  @media (max-width: 560px) {
+    main { padding:20px 14px 60px; } .top .in { padding:10px 14px; }
+    .top .crumb { display:none; }
+    h1 { font-size:20px; }
+    .listhead { flex-direction:column; align-items:stretch; }
+    .listhead > button { margin-left:0; }
+    .newbox .row { grid-template-columns:1fr; }
+    .filters .w { flex:1 1 100%; }
+    .frow { grid-template-columns:1fr auto; }
+    .frow .fl { grid-column:1/-1; }
+    .tabs button { font-size:15px; padding:12px 12px 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><b>네오스애드</b><span class="crumb" id="crumb">시딩 관리자</span><button id="logout" style="display:none">로그아웃</button></div></div>
+<main id="app"></main>
+<div id="modal"></div>
+<div class="toast" id="toast"></div>
+<script>
+// ▼ true면 가짜 데이터로 돌아가요. 연결할 때 false로 바꾸고 API 주소를 넣어 주세요.
+const MOCK = false;
+const API = "https://script.google.com/macros/s/AKfycbxKzmwBc_w-lriMktImN6msOvklydqfudytmK6WGKpxD7GO3nr6KM2gg6Lp98vzbTH1fQ/exec";
+const KEY_NAME = 'neosad_admin_key';            // 광고주 화면(index.html)의 관리자 목록과 같은 이름
+const ADV_BASE = location.origin + location.pathname.replace(/[^/]*$/, '');  // 이 파일이 있는 폴더 = 광고주 화면 주소 (깃허브: /neosad/)
+const SHOW_MAX = 300;                            // 표에 그리는 최대 인원
+
+// ── 서버 호출: 전부 이 함수 하나만 거쳐요 ──
+async function call(body) {
+  if (MOCK) return mockCall(body);
+  const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)});
+  return r.json();
+}
+
+// ── 엑셀: 리틀박이 채울 빈 껍데기 ──
+// 참여 확정 엑셀을 읽어서 [{u:'아이디', email:'메일 또는 빈칸'}] 로 돌려주기
+// 수집기의 confirm_import와 같은 규칙: '아이디' 칸, 프로필 링크(instagram.com/아이디, tiktok.com/@아이디), @아이디 모두 알아봄
+async function parseConfirmFile(file) {
+  if (MOCK) return mockParse(file);
+  if (!window.XLSX) throw new Error('엑셀 읽는 프로그램을 못 불러왔어요. 인터넷 연결을 확인하고 새로고침해 주세요.');
+  const wb = XLSX.read(await file.arrayBuffer(), {type:'array'});
+  const IDH = ['아이디', 'id', 'username', '계정', '인스타 아이디', '틱톡 아이디'];
+  const want = new Map();  // 아이디 → 같은 줄의 메일
+  for (const name of wb.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:false, defval:''});
+    if (!rows.length) continue;
+    const head = rows[0].map(h => String(h || '').trim().toLowerCase());
+    const idcol = head.findIndex(h => IDH.includes(h));
+    for (const r of (idcol >= 0 ? rows.slice(1) : rows)) {
+      const cells = (idcol >= 0 && r[idcol] ? [['id', String(r[idcol])]] : []).concat(r.filter(v => v !== '' && v != null).map(v => ['any', String(v)]));
+      let u = null, mail = '';
+      for (let [kind, v] of cells) {
+        v = v.trim();
+        const m = v.match(/(?:instagram\.com|tiktok\.com)\/@?([A-Za-z0-9._]+)/);
+        if (m && !u) u = m[1];
+        else if (!u && (kind === 'id' || v.startsWith('@')) && /^@?[A-Za-z0-9._]{2,40}$/.test(v)) u = v.replace(/^@/, '');
+        else if (!mail && /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(v)) mail = v;
+      }
+      if (u) {
+        u = u.toLowerCase().replace(/^\.+|\.+$/g, '');
+        if (!['p', 'reel', 'explore', 'stories'].includes(u) && !want.has(u)) want.set(u, mail);
+      }
+    }
+  }
+  return [...want].map(([u, email]) => ({u, email}));
+}
+// sheets = [{name:'시트 이름', rows:[{칸이름: 값}]}] 로 xlsx 만들어 내려받기
+function downloadXlsx(fileName, sheets) {
+  if (MOCK) return console.log('[엑셀 만들기]', fileName, sheets);
+  if (!window.XLSX) return notice('엑셀을 못 만들었어요', '엑셀 만드는 프로그램을 못 불러왔어요. 새로고침해 주세요.');
+  const wb = XLSX.utils.book_new();
+  for (const s of sheets) {
+    const ws = XLSX.utils.json_to_sheet(s.rows);
+    const head = Object.keys(s.rows[0] || {});
+    ws['!cols'] = head.map(h => ({wch: {'프로필 링크':42, '메일':30, '의심 이유':50, '처음 모은 날':18}[h] || 13}));
+    const li = head.indexOf('프로필 링크');
+    if (li >= 0) s.rows.forEach((r, i) => { const a = XLSX.utils.encode_cell({r:i + 1, c:li}); if (ws[a] && r['프로필 링크']) ws[a].l = {Target: r['프로필 링크']}; });
+    XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
+  }
+  XLSX.writeFile(wb, fileName);
+}
+
+// ── 도우미 ──
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n == null || n === '' ? '-' : Number(n).toLocaleString('ko-KR');
+const KEY = () => { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } };
+const PCS = ['김현민', '김태희'];
+const PLAT = p => p === 'tiktok'
+  ? {nm:'틱톡', posts:'영상 수', rc:'총 좋아요', url:u => 'https://www.tiktok.com/@' + encodeURIComponent(u)}
+  : {nm:'인스타그램', posts:'게시글', rc:'릴스 수', url:u => 'https://www.instagram.com/' + encodeURIComponent(u) + '/'};
+const pad = n => String(n).padStart(2, '0');
+function nowStr(d = new Date()) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
+const day = s => String(s || '').slice(0, 10).replace(/-/g, '.');
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 2200); }
+function modal(html) {
+  $('modal').innerHTML = `<div class="dim"><div class="box" role="dialog">${html}</div></div>`;
+  const close = () => $('modal').innerHTML = '';
+  $('modal').querySelectorAll('[data-close]').forEach(b => b.onclick = close);
+  $('modal').querySelector('.dim').onclick = e => { if (e.target.classList.contains('dim')) close(); };
+  return close;
+}
+function notice(title, msg) { modal(`<h2>${esc(title)}</h2><p style="margin:0;line-height:1.6">${esc(msg)}</p><div class="btns"><button data-close>확인</button></div>`); }
+
+// 서버 호출 + 관리자 키 처리. 키가 틀리면 들어가기 화면으로.
+async function api(body) {
+  let r;
+  try { r = await call({...body, key:KEY()}); } catch (e) { r = {error:'연결이 잠깐 안 돼요. 다시 눌러 주세요.'}; }
+  if (r && r.error && /관리자 키/.test(r.error)) { try { localStorage.removeItem(KEY_NAME); } catch (e) {} gate(r.error); return null; }
+  return r || {error:'응답이 비어 있어요.'};
+}
+
+let CAMPS = [], CAMP = null, ROWS = [], CH = '전체';
+const SEL = new Set();   // 참여 확정 탭에서 체크한 아이디 (이 화면에서만 기억)
+
+// ── 1) 관리자 키 ──
+function gate(msg) {
+  $('crumb').textContent = '시딩 관리자'; $('logout').style.display = 'none'; document.title = '네오스애드 시딩 관리자';
+  $('app').innerHTML = `<div style="max-width:400px;margin:56px auto">
+    <h1>시딩 관리자</h1>
+    <p class="lead" style="margin-bottom:18px">김현민·김태희 대표만 쓰는 화면이에요. 관리자 키를 넣어 주세요.</p>
+    <form id="gf" class="panel">
+      <label class="fl" for="gk">관리자 키</label>
+      <input id="gk" type="password" autocomplete="off" autofocus>
+      <div style="margin-top:12px"><button class="big">들어가기</button></div>
+      <div class="err" id="gerr">${esc(msg || '')}</div>
+      ${MOCK ? '<p class="muted" style="margin:4px 0 0">지금은 가짜 데이터로 보는 중이에요. 키: neosad</p>' : ''}
+    </form></div>`;
+  $('gf').onsubmit = async e => {
+    e.preventDefault(); const v = $('gk').value.trim(); if (!v) return;
+    $('gerr').textContent = '확인하고 있어요…';
+    let r; try { r = await call({action:'pool_camps', key:v}); } catch (x) { r = {error:'연결이 잠깐 안 돼요. 다시 눌러 주세요.'}; }
+    if (r.error) return $('gerr').textContent = /관리자 키/.test(r.error) ? '관리자 키가 달라요' : r.error;
+    try { localStorage.setItem(KEY_NAME, v); } catch (x) {}
+    CAMPS = r.campaigns || []; route();
+  };
+}
+$('logout').onclick = () => { try { localStorage.removeItem(KEY_NAME); } catch (e) {} CAMPS = []; location.hash = ''; gate(); };
+
+// ── 주소: #/ 목록, #/c/캠페인ID 수집된 사람, #/c/캠페인ID/b 참여 확정 ──
+function route() {
+  if (!KEY()) return gate();
+  $('logout').style.display = '';
+  const m = location.hash.match(/^#\/c\/([^/]+)(\/b)?/);
+  if (m) showCamp(decodeURIComponent(m[1]), m[2] ? 'b' : 'a'); else showList();
+}
+window.onhashchange = route;
+
+// ── 2) 캠페인 목록 ──
+async function showList() {
+  $('crumb').textContent = '시딩 관리자 · 캠페인 목록'; document.title = '캠페인 목록 · 시딩 관리자';
+  $('app').innerHTML = `
+    <div class="listhead">
+      <div><h1>캠페인 목록</h1><p class="lead">캠페인을 누르면 모은 사람을 보고 엑셀로 받을 수 있어요.</p></div>
+      <button id="bNew">새 캠페인 만들기</button>
+    </div>
+    <div id="newbox"></div>
+    <div class="tw"><table class="t">
+      <thead><tr><th>캠페인 이름</th><th>플랫폼</th><th class="n">모은 사람</th><th>자리별</th><th class="n">새로 쌓인 사람</th><th class="n">DM 보낼 사람</th><th class="n">참여 확정</th><th class="n">광고주 선정</th><th>만든 날</th><th></th></tr></thead>
+      <tbody id="clist"><tr><td colspan="10" class="empty">불러오는 중…</td></tr></tbody>
+    </table></div>
+    <p class="howto"><b>수집기로 모은 사람은 엑셀로 따로 넣지 않아도 돼요.</b> 수집기에서 캠페인을 골라 수집하면 두 대표님 PC에서 자동으로 여기로 올라와요.
+      엑셀을 올리는 건 두 가지예요. DM으로 연락한 사람 정리는 [수집된 사람] 탭에서, 회신 온 사람(참여 확정)은 [참여 확정 · 광고주 선정] 탭에서 올려요.</p>`;
+  $('bNew').onclick = openNew;
+  const r = await api({action:'pool_camps'}); if (!r) return;
+  if (r.error) return $('clist').innerHTML = `<tr><td colspan="10" class="empty red">${esc(r.error)}</td></tr>`;
+  CAMPS = r.campaigns || [];
+  const list = CAMPS.slice().sort((a, b) => String(b.created).localeCompare(String(a.created)));
+  $('clist').innerHTML = list.map(c => `<tr class="go" data-cid="${esc(c.cid)}">
+      <td><b>${esc(c.name)}</b></td>
+      <td class="nw">${PLAT(c.platform).nm}</td>
+      <td class="n"><b>${fmt(c.n)}</b>명</td>
+      <td class="nw muted">${PCS.map(p => `${p} ${fmt((c.pcs || {})[p] || 0)}`).join(' · ')}</td>
+      <td class="n">${c.new_mail ? `<span class="num-new">${fmt(c.new_mail)}명</span>` : '<span class="muted">0명</span>'}</td>
+      <td class="n">${c.dm_todo ? `<b>${fmt(c.dm_todo)}명</b>` : '<span class="muted">0명</span>'}</td>
+      <td class="n">${fmt(c.confirmed)}명</td>
+      <td class="n">${fmt(c.chosen)}명</td>
+      <td class="nw muted">${day(c.created)}</td>
+      <td class="arrow">열기 →</td></tr>`).join('')
+    || '<tr><td colspan="10" class="empty">아직 캠페인이 없어요. 오른쪽 위 [새 캠페인 만들기]를 눌러 주세요.</td></tr>';
+  $('clist').onclick = e => { const tr = e.target.closest('tr[data-cid]'); if (tr) location.hash = '#/c/' + encodeURIComponent(tr.dataset.cid); };
+}
+function openNew() {
+  let plat = 'instagram';
+  $('newbox').innerHTML = `<form class="panel newbox" id="nf">
+    <h2>새 캠페인 만들기</h2>
+    <p class="muted" style="margin:0">수집기에서 이 캠페인을 골라서 수집하면 여기로 모여요.</p>
+    <div class="row">
+      <div><label class="fl" for="nn">캠페인 이름</label><input id="nn" maxlength="60" placeholder="예: 선크림 브랜드 2차"></div>
+      <div><span class="fl">플랫폼</span><div class="seg" id="nseg"><button type="button" class="on" data-p="instagram">인스타그램</button><button type="button" data-p="tiktok">틱톡</button></div></div>
+    </div>
+    <div class="err" id="nerr"></div>
+    <div class="btns"><button>만들기</button><button type="button" class="line" id="ncancel">취소</button></div>
+  </form>`;
+  $('bNew').style.display = 'none';
+  $('nn').focus();
+  $('nseg').onclick = e => { const b = e.target.closest('button'); if (!b) return; plat = b.dataset.p; $('nseg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('ncancel').onclick = () => { $('newbox').innerHTML = ''; $('bNew').style.display = ''; };
+  $('nf').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('nn').value.trim();
+    if (!name) return $('nerr').textContent = '캠페인 이름을 넣어 주세요.';
+    const btn = $('nf').querySelector('button:not([type])'); btn.disabled = true; $('nerr').textContent = '';
+    const r = await api({action:'pool_camp_add', name, platform:plat}); if (!r) return;
+    btn.disabled = false;
+    if (r.error) return $('nerr').textContent = r.error;
+    toast(`'${name}' 캠페인을 만들었어요`);
+    CAMPS = [];
+    location.hash = '#/c/' + encodeURIComponent(r.cid);
+  };
+}
+
+// ── 3) 캠페인 화면 ──
+async function showCamp(cid, tab) {
+  if (!CAMP || CAMP.cid !== cid || !CAMPS.length) {
+    $('app').innerHTML = '<p class="muted" style="padding:40px 0;text-align:center">불러오는 중…</p>';
+    const c = await api({action:'pool_camps'}); if (!c) return;
+    if (c.error) return $('app').innerHTML = `<p class="err">${esc(c.error)}</p>`;
+    CAMPS = c.campaigns || [];
+    CAMP = CAMPS.find(x => String(x.cid) === String(cid));
+    if (!CAMP) return $('app').innerHTML = `<h1>캠페인을 못 찾았어요</h1><p class="lead">지워졌거나 주소가 바뀐 것 같아요.</p><p style="margin-top:16px"><button class="line" onclick="location.hash=''">목록으로</button></p>`;
+    const r = await api({action:'pool_list', cid}); if (!r) return;
+    if (r.error) return $('app').innerHTML = `<p class="err">${esc(r.error)}</p>`;
+    ROWS = (r.rows || []).map(normRow);
+    CH = '전체'; SEL.clear();
+  }
+  const P = PLAT(CAMP.platform);
+  $('crumb').textContent = '시딩 관리자 · ' + CAMP.name; document.title = CAMP.name + ' · 시딩 관리자';
+  $('app').innerHTML = `
+    <div class="chead">
+      <div style="flex:1;min-width:0">
+        <div class="kind">${P.nm} 캠페인 · ${day(CAMP.created)} 만듦</div>
+        <div id="nameArea"><h1>${esc(CAMP.name)}</h1></div>
+      </div>
+      <div class="hbtn"><button class="line" id="bRename">이름 바꾸기</button><button class="line" id="bBack">목록으로</button></div>
+    </div>
+    <div class="sumline" id="sum"></div>
+    <nav class="tabs" id="tabs">
+      <button data-t="a" class="${tab === 'a' ? 'on' : ''}">수집된 사람 <small>메일·DM 연락용</small></button>
+      <button data-t="b" class="${tab === 'b' ? 'on' : ''}">참여 확정 · 광고주 선정</button>
+    </nav>
+    <section id="body"></section>`;
+  $('bBack').onclick = () => location.hash = '';
+  $('bRename').onclick = startRename;
+  $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) location.hash = '#/c/' + encodeURIComponent(CAMP.cid) + (b.dataset.t === 'b' ? '/b' : ''); };
+  drawSum();
+  tab === 'b' ? drawB() : drawA();
+}
+const normRow = x => ({...x, email:x.email || '', dl_at:x.dl_at || '', dm_at:x.dm_at || '', status:x.status || '', brand:x.brand || '', choice:x.choice || '', note:x.note || ''});
+const isNew = r => r.email && !r.dl_at;
+const isSus = r => r.brand === '의심';
+// DM 보낼 사람: 메일 없음 · DM 안 함 · 브랜드 의심 아님 · 참여 확정 아님
+const isDmTodo = r => !r.email && !r.dm_at && !isSus(r) && r.status !== '확정';
+function drawSum() {
+  const by = Object.fromEntries(PCS.map(p => [p, ROWS.filter(r => String(r.pcs).split(',').map(s => s.trim()).includes(p)).length]));
+  const nNew = ROWS.filter(r => isNew(r) && !isSus(r)).length, nConf = ROWS.filter(r => r.status === '확정').length, nSus = ROWS.filter(isSus).length;
+  const nDm = ROWS.filter(isDmTodo).length;
+  const sep = '<span class="sep">|</span>';
+  $('sum').innerHTML = `모은 사람 <b>${fmt(ROWS.length)}명</b> (${PCS.map(p => `${p} ${fmt(by[p])}`).join(' · ')})${sep}새로 쌓인 사람 <b>${fmt(nNew)}명</b>${sep}DM 보낼 사람 <b>${fmt(nDm)}명</b>${sep}참여 확정 <b>${fmt(nConf)}명</b>${sep}브랜드 의심 <b class="${nSus ? 'red' : ''}">${fmt(nSus)}명</b>`;
+}
+function startRename() {
+  $('bRename').style.display = 'none';
+  $('nameArea').innerHTML = `<form class="renamebox" id="rf"><input id="rn" maxlength="60" value="${esc(CAMP.name)}"><button>저장</button><button type="button" class="line" id="rc">취소</button></form><div class="err" id="rerr"></div>`;
+  const back = () => { $('nameArea').innerHTML = `<h1>${esc(CAMP.name)}</h1>`; $('bRename').style.display = ''; };
+  $('rn').focus(); $('rn').select();
+  $('rc').onclick = back;
+  $('rf').onsubmit = async e => {
+    e.preventDefault(); const name = $('rn').value.trim();
+    if (!name) return $('rerr').textContent = '이름을 넣어 주세요.';
+    if (name === CAMP.name) return back();
+    const r = await api({action:'pool_camp_rename', cid:CAMP.cid, name}); if (!r) return;
+    if (r.error) return $('rerr').textContent = r.error;
+    CAMP.name = name; back(); $('crumb').textContent = '시딩 관리자 · ' + name; document.title = name + ' · 시딩 관리자';
+    toast('이름을 바꿨어요');
+  };
+}
+
+// 엑셀 한 줄
+function xrow(r) {
+  const P = PLAT(CAMP.platform);
+  return {'아이디':r.u, '이름':r.name, '프로필 링크':r.url || P.url(r.u), '팔로워':r.f, [P.posts]:r.p, [P.rc]:r.rc, '평균 조회수':r.ra,
+    '메일':r.email, '모은 자리':r.pcs, '처음 모은 날':r.first_at};
+}
+function sheetsOf(rows) {
+  const ok = rows.filter(r => !isSus(r)), sus = rows.filter(isSus);
+  const s = [{name:'메일링', rows:ok.map(xrow)}];
+  if (sus.length) s.push({name:'브랜드 의심', rows:sus.map(r => ({...xrow(r), '의심 이유':r.why || ''}))});
+  return s;
+}
+const stamp = () => nowStr().slice(0, 16).replace(/[-: ]/g, '').replace(/^(\d{8})/, '$1_');
+const safeName = s => String(s).replace(/[\\/:*?"<>|]/g, '_');
+
+// ── 탭 A. 수집된 사람 ──
+function drawA() {
+  const P = PLAT(CAMP.platform);
+  $('body').innerHTML = `
+    <div class="way">
+      <h3>메일로 연락하기</h3>
+      <div class="acts">
+        <div><button class="big" id="bDlNew"></button><p class="muted">메일이 있고 아직 안 받은 사람이에요. 받고 나면 '받음'으로 바뀌어서 다음엔 안 나와요.</p></div>
+        <div><button class="big line" id="bDlView"></button><p class="muted">아래에서 거른 그대로 받아요. 받음 표시는 바뀌지 않아요.</p></div>
+      </div>
+    </div>
+    <div class="way">
+      <h3>DM으로 연락하기 <span>메일이 없는 사람</span></h3>
+      <div class="acts">
+        <div><button class="big" id="bDlDm"></button><p class="muted">메일이 없고 아직 DM 안 한 사람이에요(브랜드 의심·참여 확정 빼고). 받기만 하고 표시는 안 바뀌어요.</p></div>
+        <div><button class="big line" id="bUpDm">DM 정리 엑셀 올리기</button><input type="file" id="upDm" accept=".xlsx,.xls,.csv" hidden>
+          <p class="muted">DM으로 연락한 사람 엑셀(아이디 칸·프로필 링크·@아이디 중 하나, 답장으로 받은 메일이 있으면 메일 칸도)을 올리면 겹치는 사람은 걸러지고 'DM 보냄'으로 표시돼요.</p></div>
+      </div>
+    </div>
+    <div class="panel filters">
+      <div class="q"><label class="fl" for="fq">검색</label><input id="fq" type="search" placeholder="아이디, 이름, 메일 일부"></div>
+      <div class="w"><label class="fl" for="fp">모은 자리</label><select id="fp"><option value="">전체</option>${PCS.map(p => `<option>${p}</option>`).join('')}</select></div>
+      <label class="chk"><input type="checkbox" id="fm"> 메일 있는 사람만</label>
+      <label class="chk"><input type="checkbox" id="fd"> 아직 안 받은 사람만</label>
+      <label class="chk"><input type="checkbox" id="fdt"> DM 보낼 사람만</label>
+      <label class="chk"><input type="checkbox" id="fds"> DM 보낸 사람만</label>
+      <button class="line" id="fr">거르기 초기화</button>
+    </div>
+    <p class="count" id="cnt"></p>
+    <div class="tw"><table class="t">
+      <thead><tr><th>아이디</th><th>이름</th><th class="n">팔로워</th><th class="n">${P.posts}</th><th class="n">평균 조회수</th><th>메일</th><th>모은 자리</th><th>처음 모은 날</th><th>엑셀 받음</th><th>DM</th></tr></thead>
+      <tbody id="tbA"></tbody></table></div>
+    <div id="more"></div>`;
+  ['fq', 'fp', 'fm', 'fd', 'fdt', 'fds'].forEach(id => $(id).addEventListener(id === 'fq' ? 'input' : 'change', renderA));
+  // 'DM 보낼 사람만'과 'DM 보낸 사람만'은 동시에 켤 수 없어요
+  $('fdt').addEventListener('change', () => { if ($('fdt').checked && $('fds').checked) { $('fds').checked = false; renderA(); } });
+  $('fds').addEventListener('change', () => { if ($('fds').checked && $('fdt').checked) { $('fdt').checked = false; renderA(); } });
+  $('fr').onclick = () => { $('fq').value = ''; $('fp').value = ''; ['fm', 'fd', 'fdt', 'fds'].forEach(id => $(id).checked = false); renderA(); };
+  $('bDlNew').onclick = dlNew;
+  $('bDlDm').onclick = dlDm;
+  $('bUpDm').onclick = () => $('upDm').click();
+  $('upDm').onchange = uploadDm;
+  $('bDlView').onclick = () => {
+    const rows = filteredA(); if (!rows.length) return notice('받을 사람이 없어요', '거르기 조건을 바꿔 보세요.');
+    downloadXlsx(`${safeName(CAMP.name)}_목록_${stamp()}.xlsx`, sheetsOf(rows));
+    const s = rows.filter(isSus).length;
+    toast(`${fmt(rows.length - s)}명을 엑셀로 받았어요` + (s ? ` (브랜드 의심 ${s}명은 따로 시트)` : ''));
+  };
+  renderA();
+}
+function filteredA() {
+  const q = $('fq').value.trim().toLowerCase(), pc = $('fp').value, m = $('fm').checked, d = $('fd').checked, dt = $('fdt').checked, ds = $('fds').checked;
+  return ROWS.filter(r => (!q || [r.u, r.name, r.email].some(v => String(v || '').toLowerCase().includes(q)))
+    && (!pc || String(r.pcs).split(',').map(s => s.trim()).includes(pc)) && (!m || r.email) && (!d || !r.dl_at)
+    && (!dt || isDmTodo(r)) && (!ds || r.dm_at))
+    .sort((a, b) => String(b.first_at).localeCompare(String(a.first_at)));
+}
+function renderA() {
+  const P = PLAT(CAMP.platform), rows = filteredA(), nNew = ROWS.filter(r => isNew(r) && !isSus(r)).length;
+  const nOk = rows.filter(r => !isSus(r)).length;
+  $('bDlNew').textContent = nNew ? `새로 쌓인 사람만 엑셀 받기 (${fmt(nNew)}명)` : '새로 쌓인 사람이 없어요';
+  $('bDlNew').disabled = !nNew;
+  $('bDlView').textContent = `지금 보이는 목록 엑셀 받기 (${fmt(nOk)}명)`;
+  $('bDlView').disabled = !rows.length;
+  const nDm = ROWS.filter(isDmTodo).length;
+  $('bDlDm').textContent = nDm ? `DM 보낼 사람 엑셀 받기 (${fmt(nDm)}명)` : 'DM 보낼 사람이 없어요';
+  $('bDlDm').disabled = !nDm;
+  const s = rows.length - nOk;
+  $('cnt').textContent = `${fmt(rows.length)}명` + (rows.length !== ROWS.length ? ` (전체 ${fmt(ROWS.length)}명 중)` : '') + (s ? ` · 브랜드 의심 ${s}명은 엑셀에서 빠지고 따로 시트로 들어가요` : '');
+  $('tbA').innerHTML = rows.slice(0, SHOW_MAX).map(r => `<tr class="${isSus(r) ? 'sus' : ''}">
+      <td><a class="id" href="${esc(r.url || P.url(r.u))}" target="_blank" rel="noopener noreferrer">@${esc(r.u)}</a>
+        ${isSus(r) ? `<div class="sus-note">브랜드 계정 의심 · 수집기에서 확인 필요</div>${r.why ? `<div class="sus-why">${esc(r.why)}</div>` : ''}` : ''}</td>
+      <td>${esc(r.name) || '<span class="muted">-</span>'}</td>
+      <td class="n">${fmt(r.f)}</td><td class="n">${fmt(r.p)}</td><td class="n">${fmt(r.ra)}</td>
+      <td>${r.email ? esc(r.email) : '<span class="muted">없음</span>'}</td>
+      <td class="nw">${esc(String(r.pcs).split(',').map(s => s.trim()).join(', '))}</td>
+      <td class="nw muted">${day(r.first_at)}</td>
+      <td class="nw">${r.dl_at ? `받음 <span class="muted">${day(r.dl_at).slice(5)}</span>` : (r.email ? '<b style="color:var(--accent)">아직</b>' : '<span class="muted">-</span>')}</td>
+      <td class="nw">${r.dm_at ? `보냄 <span class="muted">${day(r.dm_at).slice(5)}</span>` : '<span class="muted">-</span>'}</td>
+    </tr>`).join('') || `<tr><td colspan="10" class="empty">${ROWS.length ? '조건에 맞는 사람이 없어요' : '아직 모인 사람이 없어요. 수집기에서 이 캠페인을 골라서 수집하면 여기로 모여요.'}</td></tr>`;
+  $('more').innerHTML = rows.length > SHOW_MAX
+    ? `<p class="more">표에는 앞 ${SHOW_MAX}명만 보여요. 나머지 <b>${fmt(rows.length - SHOW_MAX)}명</b>은 엑셀로 받아 주세요.</p>` : '';
+}
+async function dlNew() {
+  const all = ROWS.filter(isNew), ok = all.filter(r => !isSus(r)), sus = all.filter(isSus);
+  if (!ok.length) return;
+  const btn = $('bDlNew'); btn.disabled = true; btn.textContent = '엑셀 만드는 중…';
+  downloadXlsx(`${safeName(CAMP.name)}_새로쌓인_${stamp()}.xlsx`, sheetsOf(all));
+  const r = await api({action:'pool_mark_dl', cid:CAMP.cid, users:ok.map(x => x.u)}); if (!r) return;
+  if (r.error) { renderA(); return notice('받음 표시가 안 됐어요', r.error + ' 엑셀은 받아졌으니, 다음에 같은 사람이 또 나올 수 있어요.'); }
+  const t = nowStr(); ok.forEach(x => x.dl_at = t);
+  drawSum(); renderA();
+  toast(`${fmt(r.n ?? ok.length)}명을 받았어요. 다음엔 안 나와요` + (sus.length ? ` (브랜드 의심 ${sus.length}명은 따로 시트)` : ''));
+}
+function dlDm() {
+  const rows = ROWS.filter(isDmTodo); if (!rows.length) return;
+  const P = PLAT(CAMP.platform);
+  downloadXlsx(`${safeName(CAMP.name)}_DM보낼사람_${stamp()}.xlsx`, [{name:'DM 보낼 사람', rows:rows.map(r => ({
+    '아이디':r.u, '이름':r.name, '프로필 링크':r.url || P.url(r.u), '팔로워':r.f, '평균 조회수':r.ra, '모은 자리':r.pcs}))}]);
+  toast(`${fmt(rows.length)}명을 엑셀로 받았어요. DM 보낸 뒤 정리 엑셀을 올려 주세요`);
+}
+let PARSE_FOR = 'confirm';  // 가짜 엑셀 읽기에서만 씀
+async function uploadDm() {
+  const f = $('upDm').files[0]; $('upDm').value = ''; if (!f) return;
+  const btn = $('bUpDm'); btn.disabled = true; btn.textContent = '엑셀 읽는 중…';
+  const reset = () => { btn.disabled = false; btn.textContent = 'DM 정리 엑셀 올리기'; };
+  let items;
+  PARSE_FOR = 'dm';
+  try { items = await parseConfirmFile(f); } catch (e) { reset(); return notice('엑셀을 못 읽었어요', e.message || '파일을 다시 확인해 주세요.'); }
+  finally { PARSE_FOR = 'confirm'; }
+  if (!items || !items.length) { reset(); return notice('아이디를 못 찾았어요', '엑셀에 아이디 칸, 프로필 링크, @아이디 중 하나가 있는지 확인해 주세요.'); }
+  btn.textContent = '겹치는 사람 거르는 중…';
+  const r = await api({action:'pool_dm', cid:CAMP.cid, items}); if (!r) return;
+  if (r.error) { reset(); return notice('반영이 안 됐어요', r.error); }
+  const l = await api({action:'pool_list', cid:CAMP.cid}); if (!l) return;
+  if (!l.error) ROWS = (l.rows || []).map(normRow);
+  reset(); drawSum(); renderA();
+  const added = r.added || [], mailed = r.mailed || [], confirmed = r.confirmed || [];
+  const ids = a => a.map(u => '@' + esc(u)).join(', ');
+  modal(`<h2>DM 정리 반영 결과</h2>
+    <p class="muted" style="margin:-8px 0 12px">${esc(f.name)}</p>
+    <table class="res">
+      <tr><th>엑셀에서 찾은 사람</th><td>${fmt(r.found)}명</td></tr>
+      ${r.dup_file ? `<tr><th>엑셀 안에서 겹친 줄 (한 번만 셌어요)</th><td>${fmt(r.dup_file)}줄</td></tr>` : ''}
+      <tr><th>이번에 'DM 보냄'으로 표시</th><td style="color:var(--accent)">${fmt(r.marked)}명</td></tr>
+      <tr><th>전에 올린 DM 목록에 이미 있던 사람</th><td>${fmt(r.already)}명</td></tr>
+      <tr><th>명단에 없어서 새로 넣은 사람</th><td>${fmt(added.length)}명</td></tr>
+      ${added.length ? `<tr class="note-row"><th colspan="2">${ids(added)}</th></tr>` : ''}
+      <tr><th>답장으로 받은 메일이 새로 들어간 사람</th><td>${fmt(r.mail_new)}명</td></tr>
+      ${r.mail_new ? `<tr class="note-row"><th colspan="2">이 사람들은 '새로 쌓인 사람'에 나와요. 메일링 엑셀로 받아서 연락하세요.</th></tr>` : ''}
+    </table>
+    ${mailed.length ? `<div class="caution"><b>메일링 엑셀로 이미 받아 간 사람 ${fmt(mailed.length)}명</b><br>메일과 DM 둘 다 연락됐을 수 있어요.<div class="ids">${ids(mailed)}</div></div>` : ''}
+    ${confirmed.length ? `<div class="caution"><b>이미 참여 확정인 사람 ${fmt(confirmed.length)}명</b><br>또 연락하지 않게 확인해 주세요.<div class="ids">${ids(confirmed)}</div></div>` : ''}
+    <div class="btns"><button data-close>확인</button></div>`);
+}
+
+// ── 탭 B. 참여 확정 · 광고주 선정 ──
+const CHS = [['전체', '전체'], ['O', '선정'], ['보류', '보류'], ['X', '반려'], ['', '아직']];
+const CHN = {O:'선정', '보류':'보류', X:'반려', '':'아직'};
+const advLink = () => CAMP.adv_slug ? ADV_BASE + encodeURIComponent(CAMP.adv_slug) : '';
+function drawB() {
+  $('body').innerHTML = `
+    <div class="bgrid">
+      <div class="panel">
+        <h2>참여 확정 엑셀 올리기</h2>
+        <p class="muted">회신 온 사람 엑셀(아이디 칸, 프로필 링크, @아이디 중 하나만 있으면 돼요)을 올리면 참여 확정으로 옮겨져요.</p>
+        <button class="big" id="bUp">참여 확정 엑셀 올리기</button>
+        <input type="file" id="upf" accept=".xlsx,.xls,.csv" hidden>
+      </div>
+      <div class="panel" id="adv"></div>
+    </div>
+    <p class="info">광고주가 고른 사람은 김현민 대표 수집기로 자동으로 내려가서 게시물 확인·보고서를 그쪽에서 해요.</p>
+    <nav class="status" id="chs"></nav>
+    <div class="panel selbar">
+      <span class="what" id="selwhat"></span>
+      <button class="line" id="bPickChosen">선정된 사람 모두 체크</button>
+      <button id="bDlSel"></button>
+    </div>
+    <div class="tw"><table class="t">
+      <thead><tr><th class="ck"><input type="checkbox" id="ckAll" title="보이는 사람 모두 체크"></th><th>아이디</th><th class="n">팔로워</th><th class="n">평균 조회수</th><th>메일</th><th>광고주 선택</th><th>광고주 참고사항</th></tr></thead>
+      <tbody id="tbB"></tbody></table></div>`;
+  $('bUp').onclick = () => $('upf').click();
+  $('upf').onchange = upload;
+  $('chs').onclick = e => { const b = e.target.closest('button'); if (b) { CH = b.dataset.ch; renderB(); } };
+  $('tbB').onchange = e => { const c = e.target.closest('input[data-u]'); if (!c) return; c.checked ? SEL.add(c.dataset.u) : SEL.delete(c.dataset.u); c.closest('tr').classList.toggle('picked', c.checked); drawSel(); };
+  $('ckAll').onchange = e => { visibleB().filter(r => !isSus(r)).forEach(r => e.target.checked ? SEL.add(r.u) : SEL.delete(r.u)); renderB(); };
+  $('bPickChosen').onclick = () => { const n = confB().filter(r => r.choice === 'O').length; if (!n) return toast('아직 광고주가 선정한 사람이 없어요'); confB().filter(r => r.choice === 'O').forEach(r => SEL.add(r.u)); renderB(); toast(`선정된 ${n}명을 체크했어요`); };
+  $('bDlSel').onclick = dlSel;
+  drawAdv(); renderB();
+}
+// 참여 확정된 사람 중 광고주 화면에 올라가는 사람(브랜드 의심 빼고)
+const confB = () => ROWS.filter(r => r.status === '확정' && !isSus(r));
+function visibleB() {
+  const conf = ROWS.filter(r => r.status === '확정');
+  return (CH === '전체' ? conf : conf.filter(r => !isSus(r) && r.choice === CH)).sort((a, b) => (isSus(a) - isSus(b)) || ((b.f || 0) - (a.f || 0)));
+}
+function drawSel() {
+  const ok = confB(), picked = ok.filter(r => SEL.has(r.u)), nO = picked.filter(r => r.choice === 'O').length;
+  $('selwhat').innerHTML = picked.length
+    ? `<b>${fmt(picked.length)}명</b> 체크했어요` + (picked.length !== nO ? ` (선정 ${nO}명 · 그 밖 ${picked.length - nO}명)` : '') + ` <button class="clear" id="bClr">체크 모두 풀기</button>`
+    : '다시 연락할 사람을 체크하고 엑셀로 받으세요. 선정된 사람만 한 번에 체크할 수도 있어요.';
+  if ($('bClr')) $('bClr').onclick = () => { SEL.clear(); renderB(); };
+  $('bDlSel').textContent = picked.length ? `체크한 ${fmt(picked.length)}명 엑셀 받기` : '체크한 사람 엑셀 받기';
+  $('bDlSel').disabled = !picked.length;
+  const vis = visibleB().filter(r => !isSus(r));
+  $('ckAll').checked = vis.length > 0 && vis.every(r => SEL.has(r.u));
+  $('ckAll').indeterminate = !$('ckAll').checked && vis.some(r => SEL.has(r.u));
+}
+function dlSel() {
+  const rows = confB().filter(r => SEL.has(r.u)); if (!rows.length) return;
+  const P = PLAT(CAMP.platform);
+  downloadXlsx(`${safeName(CAMP.name)}_연락할사람_${stamp()}.xlsx`, [{name:'연락할 사람', rows:rows.map(r => ({
+    '아이디':r.u, '이름':r.name, '프로필 링크':r.url || P.url(r.u), '팔로워':r.f, '평균 조회수':r.ra, '메일':r.email,
+    '광고주 선택':CHN[r.choice] ?? r.choice, '광고주 참고사항':r.note, '모은 자리':r.pcs}))}]);
+  toast(`${fmt(rows.length)}명을 엑셀로 받았어요`);
+}
+function drawAdv() {
+  const link = advLink();
+  $('adv').innerHTML = `
+    <h2>광고주 화면 설정</h2>
+    ${CAMP.has_pw ? '<p class="ok">비밀번호가 정해져 있어요. 바꾸려면 새로 넣고 저장하세요.</p>'
+      : '<p class="warn">비밀번호를 정해야 광고주가 볼 수 있어요</p>'}
+    <form class="frow" id="pwf">
+      <label class="fl" for="pw">광고주 비밀번호</label>
+      <input id="pw" type="text" autocomplete="off" placeholder="${CAMP.has_pw ? '새 비밀번호' : '광고주에게 알려 줄 비밀번호'}">
+      <button>저장</button>
+    </form>
+    <div class="frow">
+      <label class="fl" for="lk">광고주 링크</label>
+      <input id="lk" readonly value="${esc(link)}" placeholder="비밀번호를 저장하면 링크가 생겨요">
+      <button class="line" id="bCopy" ${link ? '' : 'disabled'}>링크 복사</button>
+    </div>
+    <div class="err" id="pwerr"></div>`;
+  $('pwf').onsubmit = async e => {
+    e.preventDefault(); const pw = $('pw').value.trim();
+    if (!pw) return $('pwerr').textContent = '비밀번호를 넣어 주세요.';
+    const b = $('pwf').querySelector('button'); b.disabled = true;
+    const r = await api({action:'pool_adv_pw', cid:CAMP.cid, pw}); if (!r) return;
+    b.disabled = false;
+    if (r.error) return $('pwerr').textContent = r.error;
+    CAMP.has_pw = true; if (r.slug) CAMP.adv_slug = r.slug;
+    drawAdv(); toast('광고주 비밀번호를 저장했어요');
+  };
+  $('bCopy').onclick = () => copy(advLink());
+}
+function copy(t) {
+  const done = () => toast('광고주 링크를 복사했어요');
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(done, () => fallback());
+  fallback();
+  function fallback() { const i = $('lk'); i.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('복사가 안 돼요. 링크를 직접 선택해 복사해 주세요.'); } }
+}
+function renderB() {
+  const conf = ROWS.filter(r => r.status === '확정');
+  const shown = conf.filter(r => !isSus(r));
+  $('chs').innerHTML = CHS.map(([v, t]) => `<button data-ch="${esc(v)}" class="${CH === v ? 'on' : ''}"><span>${t}</span><strong>${v === '전체' ? shown.length : shown.filter(r => r.choice === v).length}</strong></button>`).join('');
+  const rows = visibleB();
+  const P = PLAT(CAMP.platform);
+  $('tbB').innerHTML = rows.map(r => `<tr class="${isSus(r) ? 'sus' : SEL.has(r.u) ? 'picked' : ''}">
+      <td class="ck"><input type="checkbox" data-u="${esc(r.u)}" ${SEL.has(r.u) ? 'checked' : ''} ${isSus(r) ? 'disabled title="브랜드 의심이라 체크할 수 없어요"' : ''}></td>
+      <td><a class="id" href="${esc(r.url || P.url(r.u))}" target="_blank" rel="noopener noreferrer">@${esc(r.u)}</a>
+        ${isSus(r) ? `<div class="sus-note">브랜드 계정 의심 · 광고주 화면에 안 올라가요</div>${r.why ? `<div class="sus-why">${esc(r.why)}</div>` : ''}` : ''}</td>
+      <td class="n">${fmt(r.f)}</td><td class="n">${fmt(r.ra)}</td>
+      <td>${r.email ? esc(r.email) : '<span class="muted">없음</span>'}</td>
+      <td class="nw">${isSus(r) ? '<span class="muted">-</span>' : `<span class="ch-${esc(r.choice)}">${CHN[r.choice] ?? esc(r.choice)}</span>`}</td>
+      <td class="note">${esc(r.note) || '<span class="muted">-</span>'}</td></tr>`).join('')
+    || `<tr><td colspan="7" class="empty">${conf.length ? '여기에 해당하는 사람이 없어요' : '아직 참여 확정된 사람이 없어요. 위에서 회신 온 사람 엑셀을 올려 주세요.'}</td></tr>`;
+  drawSel();
+}
+async function upload() {
+  const f = $('upf').files[0]; $('upf').value = ''; if (!f) return;
+  const btn = $('bUp'); btn.disabled = true; btn.textContent = '엑셀 읽는 중…';
+  const reset = () => { btn.disabled = false; btn.textContent = '참여 확정 엑셀 올리기'; };
+  let items;
+  try { items = await parseConfirmFile(f); } catch (e) { reset(); return notice('엑셀을 못 읽었어요', e.message || '파일을 다시 확인해 주세요.'); }
+  if (!items || !items.length) { reset(); return notice('아이디를 못 찾았어요', '엑셀에 아이디 칸, 프로필 링크, @아이디 중 하나가 있는지 확인해 주세요.'); }
+  btn.textContent = '참여 확정으로 옮기는 중…';
+  const r = await api({action:'pool_confirm', cid:CAMP.cid, items}); if (!r) return;
+  if (r.error) { reset(); return notice('반영이 안 됐어요', r.error); }
+  const l = await api({action:'pool_list', cid:CAMP.cid}); if (!l) return;
+  if (!l.error) ROWS = (l.rows || []).map(normRow);
+  reset(); drawSum(); renderB();
+  const added = r.added || [];
+  modal(`<h2>참여 확정 반영 결과</h2>
+    <p class="muted" style="margin:-8px 0 12px">${esc(f.name)}</p>
+    <table class="res">
+      <tr><th>엑셀에서 찾은 아이디</th><td>${fmt(r.found)}명</td></tr>
+      <tr><th>참여 확정으로 옮김</th><td style="color:var(--accent)">${fmt(r.moved)}명</td></tr>
+      <tr><th>이미 확정돼 있던 사람</th><td>${fmt(r.already)}명</td></tr>
+      <tr${added.length ? ' class="sub-top"' : ''}><th>명단에 없던 사람 새로 추가</th><td>${fmt(added.length)}명</td></tr>
+      ${added.length ? `<tr class="sub"><th colspan="2" class="muted" style="font-size:13px;padding-bottom:10px">${added.map(u => '@' + esc(u)).join(', ')}<br>팔로워 같은 수치는 김현민 대표 수집기가 채워요.</th></tr>` : ''}
+      <tr><th>브랜드 의심이라 광고주 화면에 안 올라간 사람</th><td class="${r.suspect ? 'red' : ''}">${fmt(r.suspect)}명</td></tr>
+    </table>
+    <div class="btns"><button data-close>확인</button></div>`);
+}
+
+// ════════ 가짜 데이터 (MOCK = true일 때만 씀) ════════
+const MOCK_KEY = 'neosad';
+let MDB = null;
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function mockDB() {
+  if (MDB) return MDB;
+  const R = rng(20261209), pick = a => a[Math.floor(R() * a.length)];
+  const parts = ['daily', 'mong', 'haru', 'cafe', 'soo', 'min', 'jiwoo', 'lee', 'park', 'yoon', 'home', 'beauty', 'mom', 'dalbit', 'yeon', 'hana', 'olive', 'summer', 'bom', 'ggul', 'nari', 'seoul', 'cook', 'ddu'];
+  const joins = ['', '_', '.', '__'], domains = ['naver.com', 'gmail.com', 'daum.net', 'kakao.com', 'hanmail.net'];
+  const fam = ['김', '이', '박', '최', '정', '강', '윤', '한', '오', '서', '임', '송'];
+  const given = ['서연', '민지', '하은', '지우', '수빈', '예린', '도윤', '유나', '소희', '다은', '현우', '지민', '보람', '채원'];
+  const nicks = ['하루일기', '맘스다이어리', '오늘의 홈카페', '뷰티노트', '살림하는 여자', '먹부림 기록'];
+  const whys = ['소개글에 "공식", "스토어"가 들어 있어요', '프로필 링크가 쇼핑몰이에요', '게시글 대부분이 제품 사진이에요', '사업자 계정으로 등록돼 있어요'];
+  const notes = ['', '', '피부 고민 콘텐츠가 많아서 좋아요', '아이 있는 집이라 타깃이 맞아요', '최근 조회수가 좀 떨어져서 보류', '톤이 브랜드랑 안 맞아요', '팔로워 대비 반응이 좋아요'];
+  const used = new Set();
+  function handle() { let u; do { u = pick(parts) + pick(joins) + pick(parts) + (R() < .4 ? Math.floor(R() * 99) : ''); } while (used.has(u)); used.add(u); return u; }
+  function when(base, spanDays) { const d = new Date(base); d.setMinutes(d.getMinutes() + Math.floor(R() * spanDays * 1440)); return nowStr(d); }
+  function rows(c, n, opt) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const u = handle(), tk = c.platform === 'tiktok';
+      const f = Math.round(Math.exp(6 + R() * 5.5));
+      const em = R() < .62 ? u.replace(/[._]/g, '') + '@' + pick(domains) : '';
+      const pr = R();
+      const first_at = when(c.created, opt.span);
+      out.push({u, name:R() < .1 ? '' : R() < .2 ? pick(nicks) : pick(fam) + pick(given),
+        url:tk ? 'https://www.tiktok.com/@' + u : 'https://www.instagram.com/' + u + '/',
+        email:em, f, p:Math.round(20 + R() * 900), rc:tk ? Math.round(f * (2 + R() * 30)) : Math.round(R() * 200),
+        ra:Math.round(f * (.2 + R() * 1.6)), pcs:pr < .55 ? '김현민' : pr < .9 ? '김태희' : '김현민,김태희', first_at,
+        status:'', brand:R() < .035 ? '의심' : '', why:'', dl_at:em && R() < opt.dl ? when(first_at, 2) : '', dm_at:!em && R() < (opt.dm || 0) ? when(first_at, 3) : '', choice:'', note:''});
+      const r = out[out.length - 1]; if (r.brand) r.why = pick(whys);
+    }
+    let k = 0;
+    for (const r of out) {
+      if (k >= opt.conf) break;
+      if (r.email && r.dl_at && (!r.brand || k === 3)) {
+        r.status = '확정'; k++;
+        if (!r.brand) { const x = R(); r.choice = x < opt.chosen ? 'O' : x < opt.chosen + .12 ? '보류' : x < opt.chosen + .22 ? 'X' : ''; if (r.choice) r.note = pick(notes); }
+      }
+    }
+    return out;
+  }
+  const camps = [
+    {cid:'c101', name:'선크림 브랜드 1차', platform:'instagram', created:'2026-11-18 14:20:00', adv_slug:'선크림-브랜드-1차', has_pw:true, _o:{n:1240, span:20, dl:.75, conf:34, chosen:.45, dm:.35}},
+    {cid:'c102', name:'홈카페 원두 체험단', platform:'instagram', created:'2026-12-02 10:05:00', adv_slug:'', has_pw:false, _o:{n:186, span:7, dl:.3, conf:9, chosen:0, dm:.1}},
+    {cid:'c103', name:'간식 리뷰 숏폼', platform:'tiktok', created:'2026-12-07 16:40:00', adv_slug:'', has_pw:false, _o:{n:420, span:2, dl:0, conf:0, chosen:0}},
+  ];
+  MDB = {camps:[], rows:{}, seq:104};
+  for (const c of camps) { const {_o, ...cc} = c; MDB.camps.push(cc); MDB.rows[c.cid] = rows(c, _o.n, _o); }
+  return MDB;
+}
+function mockStats(c) {
+  const rs = MDB.rows[c.cid] || [];
+  return {...c, n:rs.length, pcs:Object.fromEntries(PCS.map(p => [p, rs.filter(r => r.pcs.split(',').includes(p)).length])),
+    new_mail:rs.filter(r => r.email && !r.dl_at && r.brand !== '의심').length, confirmed:rs.filter(r => r.status === '확정').length,
+    chosen:rs.filter(r => r.choice === 'O').length, suspect:rs.filter(r => r.brand === '의심').length,
+    dm_todo:rs.filter(r => !r.email && !r.dm_at && r.brand !== '의심' && r.status !== '확정').length, dm_done:rs.filter(r => r.dm_at).length};
+}
+async function mockCall(b) {
+  await new Promise(r => setTimeout(r, 250));
+  const db = mockDB(), clone = x => JSON.parse(JSON.stringify(x));
+  if (b.key !== MOCK_KEY) return {error:'관리자 키가 달라요'};
+  const c = db.camps.find(x => x.cid === b.cid), rs = db.rows[b.cid];
+  switch (b.action) {
+    case 'pool_camps': return clone({campaigns:db.camps.map(mockStats)});
+    case 'pool_camp_add': {
+      if (!b.name) return {error:'캠페인 이름이 비어 있어요'};
+      if (db.camps.some(x => x.name === b.name)) return {error:'같은 이름의 캠페인이 이미 있어요'};
+      const cid = 'c' + db.seq++;
+      db.camps.push({cid, name:b.name, platform:b.platform === 'tiktok' ? 'tiktok' : 'instagram', created:nowStr(), adv_slug:'', has_pw:false});
+      db.rows[cid] = []; return {ok:true, cid};
+    }
+    case 'pool_camp_rename': if (!c) return {error:'캠페인을 못 찾았어요'}; c.name = b.name; return {ok:true};
+    case 'pool_list': if (!c) return {error:'캠페인을 못 찾았어요'}; return clone({rows:rs});
+    case 'pool_mark_dl': { if (!c) return {error:'캠페인을 못 찾았어요'}; const t = nowStr(), set = new Set(b.users); let n = 0; rs.forEach(r => { if (set.has(r.u) && !r.dl_at) { r.dl_at = t; n++; } }); return {ok:true, n}; }
+    case 'pool_confirm': {
+      if (!c) return {error:'캠페인을 못 찾았어요'};
+      let moved = 0, already = 0, suspect = 0; const added = [], seen = new Set();
+      for (const it of b.items) {
+        const u = String(it.u || '').trim().replace(/^@/, ''); if (!u || seen.has(u)) continue; seen.add(u);
+        const r = rs.find(x => x.u === u);
+        if (!r) { added.push(u); rs.push({u, name:'', url:PLAT(c.platform).url(u), email:it.email || '', f:'', p:'', rc:'', ra:'', pcs:'김현민', first_at:nowStr(), status:'확정', brand:'', why:'', dl_at:'', choice:'', note:''}); continue; }
+        if (r.status === '확정') { already++; continue; }
+        r.status = '확정'; moved++; if (it.email && !r.email) r.email = it.email;
+        if (r.brand === '의심') suspect++;
+      }
+      return {found:seen.size, moved, already, added, suspect};
+    }
+    case 'pool_dm': {
+      if (!c) return {error:'캠페인을 못 찾았어요'};
+      const t = nowStr(), seen = new Set(), added = [], mailed = [], confirmed = [];
+      let dup_file = 0, marked = 0, already = 0, mail_new = 0;
+      for (const it of b.items) {
+        const u = String(it.u || '').trim().replace(/^@/, '').toLowerCase(); if (!u) continue;
+        if (seen.has(u)) { dup_file++; continue; } seen.add(u);
+        const em = String(it.email || '').trim();
+        let r = rs.find(x => x.u.toLowerCase() === u);
+        if (!r) { added.push(u); rs.push({u, name:'', url:PLAT(c.platform).url(u), email:em, f:'', p:'', rc:'', ra:'', pcs:'김현민', first_at:t, status:'', brand:'', why:'', dl_at:'', dm_at:t, choice:'', note:''}); marked++; if (em) mail_new++; continue; }
+        if (r.dm_at) already++; else { r.dm_at = t; marked++; }
+        if (em && !r.email) { r.email = em; mail_new++; }
+        if (r.dl_at) mailed.push(r.u);
+        if (r.status === '확정') confirmed.push(r.u);
+      }
+      return {found:seen.size, dup_file, marked, already, added, mail_new, mailed, confirmed};
+    }
+    case 'pool_adv_pw': {
+      if (!c) return {error:'캠페인을 못 찾았어요'};
+      if (!c.adv_slug) c.adv_slug = (c.platform === 'tiktok' ? '틱톡-' : '') + c.name.replace(/\s+/g, '-');
+      c.has_pw = true; return {ok:true, slug:c.adv_slug};
+    }
+  }
+  return {error:'모르는 요청이에요: ' + b.action};
+}
+// 가짜 엑셀 읽기: 아직 확정 안 된 사람 몇 명 + 이미 확정 1명 + 명단에 없는 1명 + 브랜드 의심 1명
+async function mockParse() {
+  const rs = mockDB().rows[CAMP.cid] || [];
+  if (PARSE_FOR === 'dm') {
+    // 가짜 DM 정리 엑셀: DM 보낼 사람 8명(3명은 답장 메일 있음) + 같은 줄 한 번 더 + 이미 DM한 1명 + 메일링 받아 간 1명 + 참여 확정 1명 + 명단에 없는 1명
+    const todo = rs.filter(r => !r.email && !r.dm_at && r.brand !== '의심' && r.status !== '확정').slice(0, 8);
+    const out = todo.map((r, i) => ({u:'@' + r.u, email:i < 3 ? r.u.replace(/[._]/g, '') + '@naver.com' : ''}));
+    if (todo[0]) out.push({u:todo[0].u, email:''});
+    const dmd = rs.find(r => r.dm_at); if (dmd) out.push({u:dmd.u, email:''});
+    const ml = rs.find(r => r.dl_at && r.status !== '확정'); if (ml) out.push({u:ml.u, email:''});
+    const cf = rs.find(r => r.status === '확정'); if (cf) out.push({u:cf.u, email:''});
+    out.push({u:'dm_new_' + Math.floor(Math.random() * 900 + 100), email:''});
+    return out;
+  }
+  const out = rs.filter(r => r.status !== '확정' && r.brand !== '의심' && r.email).slice(0, 8).map(r => ({u:'@' + r.u, email:r.email}));
+  const done = rs.find(r => r.status === '확정'); if (done) out.push({u:done.u, email:done.email});
+  const sus = rs.find(r => r.brand === '의심' && r.status !== '확정'); if (sus) out.push({u:sus.u, email:sus.email});
+  out.push({u:'new_reply_' + Math.floor(Math.random() * 900 + 100), email:''});
+  return out;
+}
+
+route();
+</script>
+</body>
+</html>
