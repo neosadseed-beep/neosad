@@ -197,7 +197,7 @@ function showGate() {
 async function openCamp(pw, push) {
   const r = await call({action:'open', slug:SLUG, pw});
   if (r.error) return r.error;
-  PW = pw; sessionStorage.setItem('pw:' + SLUG, pw);
+  PW = pw;  // 비밀번호는 이 화면에만 잠깐 들고 있음 (브라우저에 저장 안 함)
   if (push) history.pushState({}, '', BASE + encodeURIComponent(SLUG));
   NAME = r.name; ROWS = r.rows.map(x => ({...x, choice: x.choice || '', note: x.note || ''}));
   $('crumb').textContent = NAME; $('back').style.display = ADMIN() ? '' : 'none'; document.title = NAME + ' · 인플루언서 선정';
@@ -290,9 +290,8 @@ function start() {
     return;
   }
   if (!SLUG) return showList();
-  const saved = sessionStorage.getItem('pw:' + SLUG);
+  try { Object.keys(sessionStorage).filter(k => k.startsWith('pw:')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}  // 예전 버전이 남긴 비밀번호 지움
   showGate();
-  if (saved) openCamp(saved).then(m => { if (m) showGate(); });
 }
 window.onpopstate = () => { SLUG = decodeURIComponent(location.pathname.split('/').filter(Boolean).slice(1).join('/') || ''); start(); };
 start();

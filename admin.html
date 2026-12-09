@@ -202,14 +202,17 @@ async function parseConfirmFile(file) {
   if (!window.XLSX) throw new Error('엑셀 읽는 프로그램을 못 불러왔어요. 인터넷 연결을 확인하고 새로고침해 주세요.');
   const wb = XLSX.read(await file.arrayBuffer(), {type:'array'});
   const IDH = ['아이디', 'id', 'username', '계정', '인스타 아이디', '틱톡 아이디'];
-  const want = new Map();  // 아이디 → 같은 줄의 메일
+  const NOTEH = ['광고주 참고사항', '광고주참고사항', '참고사항', '특이사항'];
+  const want = new Map();  // 아이디 → 같은 줄의 메일·광고주 참고사항
   for (const name of wb.SheetNames) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:false, defval:''});
     if (!rows.length) continue;
     const head = rows[0].map(h => String(h || '').trim().toLowerCase());
     const idcol = head.findIndex(h => IDH.includes(h));
+    const ncol = head.findIndex(h => NOTEH.includes(h.replace(/\s+/g, ' ')));
     for (const r of (idcol >= 0 ? rows.slice(1) : rows)) {
-      const cells = (idcol >= 0 && r[idcol] ? [['id', String(r[idcol])]] : []).concat(r.filter(v => v !== '' && v != null).map(v => ['any', String(v)]));
+      const cells = (idcol >= 0 && r[idcol] ? [['id', String(r[idcol])]] : []).concat(r.filter((v, i) => i !== ncol && v !== '' && v != null).map(v => ['any', String(v)]));
+      const note = ncol >= 0 ? String(r[ncol] ?? '').trim() : '';
       let u = null, mail = '';
       for (let [kind, v] of cells) {
         v = v.trim();
@@ -220,11 +223,11 @@ async function parseConfirmFile(file) {
       }
       if (u) {
         u = u.toLowerCase().replace(/^\.+|\.+$/g, '');
-        if (!['p', 'reel', 'explore', 'stories'].includes(u) && !want.has(u)) want.set(u, mail);
+        if (!['p', 'reel', 'explore', 'stories'].includes(u) && !want.has(u)) want.set(u, {mail, note});
       }
     }
   }
-  return [...want].map(([u, email]) => ({u, email}));
+  return [...want].map(([u, x]) => ({u, email:x.mail, note:x.note}));
 }
 // sheets = [{name:'시트 이름', rows:[{칸이름: 값}]}] 로 xlsx 만들어 내려받기
 function downloadXlsx(fileName, sheets) {
@@ -597,7 +600,7 @@ function drawB() {
     <div class="bgrid">
       <div class="panel">
         <h2>참여 확정 엑셀 올리기</h2>
-        <p class="muted">회신 온 사람 엑셀(아이디 칸, 프로필 링크, @아이디 중 하나만 있으면 돼요)을 올리면 참여 확정으로 옮겨져요.</p>
+        <p class="muted">회신 온 사람 엑셀(아이디 칸, 프로필 링크, @아이디 중 하나만 있으면 돼요)을 올리면 참여 확정으로 옮겨져요. <b>'광고주 참고사항'</b> 칸이 있으면 그 내용이 광고주 화면 참고사항에 들어가요.</p>
         <button class="big" id="bUp">참여 확정 엑셀 올리기</button>
         <input type="file" id="upf" accept=".xlsx,.xls,.csv" hidden>
       </div>
@@ -723,6 +726,7 @@ async function upload() {
       <tr${added.length ? ' class="sub-top"' : ''}><th>명단에 없던 사람 새로 추가</th><td>${fmt(added.length)}명</td></tr>
       ${added.length ? `<tr class="sub"><th colspan="2" class="muted" style="font-size:13px;padding-bottom:10px">${added.map(u => '@' + esc(u)).join(', ')}<br>팔로워 같은 수치는 김현민 대표 수집기가 채워요.</th></tr>` : ''}
       <tr><th>브랜드 의심이라 광고주 화면에 안 올라간 사람</th><td class="${r.suspect ? 'red' : ''}">${fmt(r.suspect)}명</td></tr>
+      ${r.noted ? `<tr><th>광고주 참고사항을 넣거나 바꾼 사람</th><td>${fmt(r.noted)}명</td></tr>` : ''}
     </table>
     <div class="btns"><button data-close>확인</button></div>`);
 }
