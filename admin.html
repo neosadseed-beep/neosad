@@ -612,6 +612,7 @@ function drawB() {
       <span class="what" id="selwhat"></span>
       <button class="line" id="bPickChosen">선정된 사람 모두 체크</button>
       <button id="bDlSel"></button>
+      <button class="line" id="bCancel" style="color:var(--no);border-color:var(--no)"></button>
     </div>
     <div class="tw"><table class="t">
       <thead><tr><th class="ck"><input type="checkbox" id="ckAll" title="보이는 사람 모두 체크"></th><th>아이디</th><th class="n">팔로워</th><th class="n">평균 조회수</th><th>메일</th><th>광고주 선택</th><th>광고주 참고사항</th></tr></thead>
@@ -623,6 +624,7 @@ function drawB() {
   $('ckAll').onchange = e => { visibleB().filter(r => !isSus(r)).forEach(r => e.target.checked ? SEL.add(r.u) : SEL.delete(r.u)); renderB(); };
   $('bPickChosen').onclick = () => { const n = confB().filter(r => r.choice === 'O').length; if (!n) return toast('아직 광고주가 선정한 사람이 없어요'); confB().filter(r => r.choice === 'O').forEach(r => SEL.add(r.u)); renderB(); toast(`선정된 ${n}명을 체크했어요`); };
   $('bDlSel').onclick = dlSel;
+  $('bCancel').onclick = cancelSel;
   drawAdv(); renderB();
 }
 // 참여 확정된 사람 중 광고주 화면에 올라가는 사람(브랜드 의심 빼고)
@@ -639,6 +641,8 @@ function drawSel() {
   if ($('bClr')) $('bClr').onclick = () => { SEL.clear(); renderB(); };
   $('bDlSel').textContent = picked.length ? `체크한 ${fmt(picked.length)}명 엑셀 받기` : '체크한 사람 엑셀 받기';
   $('bDlSel').disabled = !picked.length;
+  $('bCancel').textContent = picked.length ? `체크한 ${fmt(picked.length)}명 참여 확정 취소` : '참여 확정 취소';
+  $('bCancel').disabled = !picked.length;
   const vis = visibleB().filter(r => !isSus(r));
   $('ckAll').checked = vis.length > 0 && vis.every(r => SEL.has(r.u));
   $('ckAll').indeterminate = !$('ckAll').checked && vis.some(r => SEL.has(r.u));
@@ -650,6 +654,23 @@ function dlSel() {
     '아이디':r.u, '이름':r.name, '프로필 링크':r.url || P.url(r.u), '팔로워':r.f, '평균 조회수':r.ra, '메일':r.email,
     '광고주 선택':CHN[r.choice] ?? r.choice, '광고주 참고사항':r.note, '모은 자리':r.pcs}))}]);
   toast(`${fmt(rows.length)}명을 엑셀로 받았어요`);
+}
+function cancelSel() {
+  const rows = confB().filter(r => SEL.has(r.u)); if (!rows.length) return;
+  const nO = rows.filter(r => r.choice).length;
+  const close = modal(`<h2>참여 확정을 취소할까요?</h2>
+    <p style="margin:0;line-height:1.6">체크한 <b>${fmt(rows.length)}명</b>이 광고주 화면에서 빠지고, '수집된 사람' 명단에만 남아요.${nO ? ` 이 중 <b class="red">${nO}명</b>은 광고주가 이미 고른 사람이라 그 선택도 지워져요.` : ''}<br>잘못 취소했으면 참여 확정 엑셀을 다시 올리면 돼요.</p>
+    <div class="btns"><button class="line" data-close>그대로 두기</button><button id="bCancelGo" style="background:var(--no);border-color:var(--no)">취소하기</button></div>`);
+  $('bCancelGo').onclick = async () => {
+    $('bCancelGo').disabled = true;
+    const r = await api({action:'pool_unconfirm', cid:CAMP.cid, users:rows.map(x => x.u)}); if (!r) return;
+    close();
+    if (r.error) return notice('취소가 안 됐어요', r.error);
+    const l = await api({action:'pool_list', cid:CAMP.cid});
+    if (l && !l.error) ROWS = (l.rows || []).map(normRow);
+    SEL.clear(); drawSum(); renderB();
+    toast(`${fmt(r.n)}명의 참여 확정을 취소했어요`);
+  };
 }
 function drawAdv() {
   const link = advLink();
