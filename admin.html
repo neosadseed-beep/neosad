@@ -7,6 +7,7 @@
 <title>네오스애드 시딩 관리자</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="report.js?v=1"></script>
 <style>
   :root {
     --ink:#1b1f1c; --sub:#69706b; --faint:#9aa09c; --line:#e2e5e1; --bg:#f4f4f0; --card:#fff;
@@ -41,7 +42,7 @@
   button.big { padding:15px 22px; font-size:16px; width:100%; }
   button.small { padding:7px 12px; font-size:13px; }
   button:disabled, button:disabled:hover { opacity:.45; cursor:default; background:var(--accent); }
-  button.line:disabled:hover { background:#fff; }
+  button.line:disabled, button.line:disabled:hover { background:#fff; color:var(--accent); }
   .err { color:var(--no); font-size:14px; min-height:20px; margin-top:8px; }
 
   .panel { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:20px 22px; }
@@ -155,8 +156,98 @@
   .box .btns { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:11px 18px; border-radius:6px; font-size:14px; display:none; z-index:20; max-width:90vw; }
 
+  /* 맨 위 바 버튼 */
+  .top .tbtns { margin-left:auto; display:flex; gap:8px; }
+  .top .tbtns button { margin-left:0; }
+  .top .tbtns button.on, .top .tbtns button.on:hover { background:#fff; color:var(--accent); border-color:#fff; }
+
+  /* 통합보고서 */
+  .rsec { margin-top:16px; }
+  .rsec h2 { font-size:18px; margin:0 0 4px; }
+  .rsec h2 .no { color:var(--accent); margin-right:6px; }
+  .rsec.off { background:#fafaf7; }
+  .rsec.off h2, .rsec.off h2 .no { color:var(--faint); }
+  .rsec .desc { margin:0; }
+  .folded { margin:6px 0 0; color:var(--faint); font-size:14px; }
+  .rgrid { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px 16px; margin-top:16px; }
+  .rgrid .w2 { grid-column:span 2; }
+  .rgrid .w4 { grid-column:1/-1; }
+  .suffix { position:relative; }
+  .suffix input { padding-right:36px; text-align:right; font-variant-numeric:tabular-nums; }
+  .suffix span { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--sub); font-size:14px; }
+  .subrow { display:flex; gap:8px; }
+  .parts { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:16px; }
+  .part { display:flex; gap:12px; align-items:center; border:1px solid #d3d7d2; border-radius:8px; padding:16px 18px; cursor:pointer; background:#fff; font-size:16px; font-weight:600; user-select:none; }
+  .part:hover { border-color:var(--accent); }
+  .part.on { border-color:var(--accent); background:var(--accent-soft); }
+  .part input { width:20px; height:20px; flex:none; }
+  .part small { display:block; font-weight:400; color:var(--sub); font-size:13px; margin-top:2px; }
+  .upl { display:flex; flex-wrap:wrap; gap:10px 12px; align-items:center; margin-top:16px; }
+  .upl .muted { margin-left:4px; }
+  button.mid { padding:13px 22px; font-size:15.5px; }
+  .pcard { border:1px solid var(--line); border-radius:8px; margin-top:16px; }
+  .pcard .phead { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; padding:13px 18px; border-bottom:1px solid var(--line); background:#fafaf7; border-radius:8px 8px 0 0; }
+  .pcard .phead b { font-size:16px; }
+  .pcard .pbody { padding:2px 18px 18px; }
+  .mini { margin-top:14px; max-height:290px; overflow:auto; }
+  .t.sm { font-size:13px; }
+  .t.sm th { padding:8px 10px; position:sticky; top:0; }
+  .t.sm td { padding:8px 10px; }
+  .t.sm td.title { min-width:220px; }
+  .t.sm td.title a { text-decoration:none; }
+  .t.sm td.title a:hover { text-decoration:underline; }
+  .none { color:var(--no); font-weight:600; }
+  .caution ul.wl { margin:4px 0 0; padding-left:18px; }
+  .shotbox { margin-top:14px; border:1px solid var(--line); border-radius:8px; padding:14px 18px 16px; }
+  .shotbox h3 { font-size:15px; margin:0 0 10px; }
+  .shotbox h3 .muted { font-weight:500; margin-left:4px; }
+  .drop { border:2px dashed #c9cfc8; border-radius:8px; padding:18px; text-align:center; color:var(--sub); font-size:14px; background:#fbfbf9; }
+  .drop button { margin-left:6px; }
+  .drop.over { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+  .shots { list-style:none; margin:12px 0 0; padding:0; display:grid; gap:8px; }
+  .shot { display:grid; grid-template-columns:26px 88px 1fr auto; gap:12px; align-items:center; border:1px solid var(--line); border-radius:6px; padding:8px 10px; background:#fff; }
+  .shot .num { color:var(--sub); font-weight:700; text-align:center; font-variant-numeric:tabular-nums; }
+  .shot img { width:88px; height:58px; object-fit:cover; border-radius:4px; border:1px solid var(--line); background:#f0f0ec; display:block; }
+  .shot .ops { display:flex; gap:6px; }
+  button.del { color:var(--no); border-color:#e0a99b; }
+  button.del:hover { background:var(--no-soft); }
+  .guide { margin-top:22px; border:1px solid #b9cdbf; background:#f1f6f2; border-radius:8px; padding:18px 22px 16px; }
+  .guide h2 { font-size:17px; color:var(--accent); margin:0 0 8px; }
+  .guide ul { margin:0; padding-left:20px; line-height:1.75; font-size:14.5px; }
+  .guide li::marker { color:var(--accent); }
+  .sumtbl { margin-top:16px; max-width:620px; }
+  .dropped { margin-top:14px; display:grid; grid-template-columns:1fr 1fr; gap:14px; max-width:620px; }
+  .dropped h3 { font-size:14px; margin:0 0 6px; }
+  .dropped ul { margin:0; padding-left:18px; font-size:14px; line-height:1.7; }
+  .fillchk { margin-top:16px; display:flex; gap:12px; align-items:flex-start; padding:14px 16px; border:1px solid #d3d7d2; border-radius:8px; cursor:pointer; font-size:15px; font-weight:600; max-width:620px; user-select:none; }
+  .fillchk input { margin-top:2px; flex:none; }
+  .fillchk small { display:block; color:var(--sub); font-size:13px; font-weight:400; margin-top:2px; }
+  .todo { margin:12px 0 14px; padding:12px 16px; border:1px solid #e0a99b; background:var(--no-soft); border-radius:6px; color:var(--no); font-size:14px; line-height:1.7; }
+  .todo ul { margin:2px 0 0; padding-left:18px; }
+  .soft { color:var(--sub); font-size:13.5px; margin:0 0 10px; }
+  .pages { font-size:16px; margin:14px 0 12px; }
+  .pages b { font-size:20px; color:var(--accent); font-variant-numeric:tabular-nums; }
+  button.huge { padding:18px 22px; font-size:18px; width:100%; }
+  .reqbox textarea { font:inherit; font-size:15px; line-height:1.6; border:1px solid #d3d7d2; border-radius:6px; padding:11px 13px; width:100%; min-height:140px; resize:vertical; background:#fff; color:var(--ink); margin-top:14px; display:block; }
+  .reqbox textarea:focus { outline:2px solid #1f3b2d33; border-color:var(--accent); }
+  .reqbox .reqbtn { display:flex; align-items:center; gap:12px; margin-top:12px; flex-wrap:wrap; }
+  .reqlist { margin-top:22px; }
+  .reqlist .lh { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .reqlist .lh h3 { font-size:15px; margin:0; }
+  .reqlist .lh button { margin-left:auto; }
+  .t td.rtext { min-width:240px; white-space:pre-wrap; }
+  .t td.rtext .reply { margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); color:var(--accent); white-space:pre-wrap; }
+  .t td.rtext .reply b { font-size:12.5px; display:block; color:var(--sub); font-weight:600; }
+  .st-wait { color:var(--sub); font-weight:600; }
+  .st-work { color:var(--hold); font-weight:700; }
+  .st-done { color:var(--accent); font-weight:700; }
+  a.btnlink { display:inline-block; text-decoration:none; font-weight:600; font-size:13px; border:1px solid var(--accent); color:#fff; background:var(--accent); border-radius:6px; padding:7px 12px; white-space:nowrap; }
+  a.btnlink:hover { background:var(--accent-dark); }
+
   @media (max-width: 900px) {
     .acts, .bgrid { grid-template-columns:1fr; }
+    .rgrid { grid-template-columns:1fr 1fr; }
+    .parts, .dropped { grid-template-columns:1fr; }
     .chead { flex-direction:column; }
     .chead .hbtn { margin-left:0; }
   }
@@ -171,11 +262,18 @@
     .frow { grid-template-columns:1fr auto; }
     .frow .fl { grid-column:1/-1; }
     .tabs button { font-size:15px; padding:12px 12px 11px; }
+    .rgrid { grid-template-columns:1fr; }
+    .rgrid .w2 { grid-column:auto; }
+    .subrow { flex-direction:column; }
+    .shot { grid-template-columns:22px 72px 1fr; }
+    .shot img { width:72px; height:48px; }
+    .shot .ops { grid-column:1/-1; }
+    .top .tbtns button { padding:7px 10px; }
   }
 </style>
 </head>
 <body>
-<div class="top"><div class="in"><a href="#/" title="캠페인 목록으로" style="text-decoration:none"><b>네오스애드</b></a><span class="crumb" id="crumb">시딩 관리자</span><button id="logout" style="display:none">로그아웃</button></div></div>
+<div class="top"><div class="in"><a href="#/" title="캠페인 목록으로" style="text-decoration:none"><b>네오스애드</b></a><span class="crumb" id="crumb">시딩 관리자</span><span class="tbtns"><button id="bReport" style="display:none">통합보고서</button><button id="logout" style="display:none">로그아웃</button></span></div></div>
 <main id="app"></main>
 <div id="modal"></div>
 <div class="toast" id="toast"></div>
@@ -280,7 +378,7 @@ const SEL = new Set();   // 참여 확정 탭에서 체크한 아이디 (이 화
 
 // ── 1) 관리자 키 ──
 function gate(msg) {
-  $('crumb').textContent = '시딩 관리자'; $('logout').style.display = 'none'; document.title = '네오스애드 시딩 관리자';
+  $('crumb').textContent = '시딩 관리자'; $('logout').style.display = 'none'; $('bReport').style.display = 'none'; document.title = '네오스애드 시딩 관리자';
   $('app').innerHTML = `<div style="max-width:400px;margin:56px auto">
     <h1>시딩 관리자</h1>
     <p class="lead" style="margin-bottom:18px">김현민·김태희 대표만 쓰는 화면이에요. 관리자 키를 넣어 주세요.</p>
@@ -302,10 +400,14 @@ function gate(msg) {
 }
 $('logout').onclick = () => { try { localStorage.removeItem(KEY_NAME); } catch (e) {} CAMPS = []; location.hash = ''; gate(); };
 
-// ── 주소: #/ 목록, #/c/캠페인ID 수집된 사람, #/c/캠페인ID/b 참여 확정 ──
+// ── 주소: #/ 목록, #/c/캠페인ID 수집된 사람, #/c/캠페인ID/b 참여 확정, #/report 통합보고서 ──
+$('bReport').onclick = () => location.hash = '#/report';
 function route() {
   if (!KEY()) return gate();
-  $('logout').style.display = '';
+  $('logout').style.display = ''; $('bReport').style.display = '';
+  const isRpt = /^#\/report/.test(location.hash);
+  $('bReport').classList.toggle('on', isRpt);
+  if (isRpt) return showReport();
   const m = location.hash.match(/^#\/c\/([^/]+)(\/b)?/);
   if (m) showCamp(decodeURIComponent(m[1]), m[2] ? 'b' : 'a'); else showList();
 }
@@ -752,6 +854,333 @@ async function upload() {
     <div class="btns"><button data-close>확인</button></div>`);
 }
 
+// ════════ 4) 통합보고서 (#/report) ════════
+// 한 광고주의 한 달 결과를 PPT 하나로. 캠페인과는 따로 움직여요.
+// REPORT 객체는 리틀박이 report.js로 따로 불러와요. 없으면 아래 MOCK_REPORT로 화면만 돌아가요.
+// REPORT.pageCount(spec) / REPORT.build(spec) 에 넘기는 spec 모양:
+// { adv, month:'11월', base_date:'2026-11-30', ae, email, phone, price:{kr, us}, subtitle,
+//   parts:{blog, kr, us},
+//   blog:[{sheet, short, full, keyword, goal, period, items:[readBlog의 items 그대로], shots:[{file:File, caption}]}],   // 블로그 안 넣으면 []
+//   seeding:{kr:readSeeding의 kr 또는 null, us:같은 모양 또는 null, fill_empty:true|false} }
+const NO_REPORT = new Proxy({}, {get:() => () => { throw new Error('보고서 만드는 프로그램(report.js)을 못 불러왔어요. 새로고침해 주세요.'); }});
+const RP = () => window.REPORT || (MOCK ? MOCK_REPORT : NO_REPORT);
+const PART_NM = {blog:'블로그', kr:'국내 시딩', us:'미국 시딩'};
+const RPT = {adv:'', month:(new Date().getMonth() || 12) + '월', base_date:nowStr().slice(0, 10), ae:'김태희', email:'neos@neosad.kr', phone:'010.2398.6501',
+  price:{kr:50000, us:50000}, kr_product:'', us_product:'', subtitle:'', subAuto:true, parts:{blog:true, kr:true, us:true}, blog:null, blogFile:'', seed:null, seedFile:'', fill:false};
+const getK = k => k.split('.').reduce((o, x) => o[x], RPT);
+const setK = (k, v) => { const ks = k.split('.'), last = ks.pop(); ks.reduce((o, x) => o[x], RPT)[last] = v; };
+const won = n => n === '' || n == null ? '' : Number(n).toLocaleString('ko-KR');
+const pTitle = p => String(p.short || '').trim() || p.sheet;
+const NONE = '<span class="none">없음</span>';
+const nv = (v, num) => v === '' || v == null ? NONE : esc(num && isFinite(Number(v)) ? fmt(v) : v);
+// 최종본 표지 부제 모양: "인플루언서 블로그 · 국내 인스타그램 시딩 · 미국 인스타그램 · 틱톡 시딩"
+const SUB_NM = {blog:'인플루언서 블로그', kr:'국내 인스타그램 시딩', us:'미국 틱톡 시딩'};
+// 표지 '마케팅 리포트' 아래 한 줄. report.js가 있으면 그쪽 규칙(미국 채널은 올린 엑셀로 판단)을 씀
+function autoSub() {
+  try { if (window.REPORT && REPORT.coverSub) return REPORT.coverSub({...rspec(), subtitle:''}); } catch (e) {}
+  return Object.keys(SUB_NM).filter(k => RPT.parts[k]).map(k => SUB_NM[k]).join(' · ');
+}
+function warnList(ws) { return ws && ws.length ? `<div class="caution"><b>엑셀을 읽다가 확인할 게 있어요</b><ul class="wl">${ws.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : ''; }
+
+function showReport() {
+  $('crumb').textContent = '시딩 관리자 · 통합보고서'; document.title = '통합보고서 만들기 · 시딩 관리자';
+  if (RPT.subAuto) RPT.subtitle = autoSub();
+  const id = k => 'r_' + k.replace('.', '_');
+  const fld = (k, label, attrs = '', cls = '') => `<div class="${cls}"><label class="fl" for="${id(k)}">${label}</label><input id="${id(k)}" data-k="${k}" value="${esc(getK(k))}" ${attrs}></div>`;
+  const price = (k, label) => `<div><label class="fl" for="${id(k)}">${label}</label><div class="suffix"><input id="${id(k)}" data-k="${k}" data-num inputmode="numeric" value="${won(getK(k))}"><span>원</span></div></div>`;
+  const PDESC = {blog:'상품별 글 목록과 키워드 노출 캡처', kr:'국내 인플루언서 게시 결과', us:'미국 인플루언서 게시 결과'};
+  $('app').innerHTML = `<div id="rpt">
+    <div class="listhead"><div><h1>통합보고서 만들기</h1><p class="lead">한 광고주의 한 달 결과를 PPT 하나로 만들어요. 위에서부터 차례로 채우고 맨 아래 [PPT 만들기]를 누르세요.</p></div></div>
+
+    <section class="panel rsec" id="s1">
+      <h2><span class="no">①</span>기본 정보</h2>
+      <p class="muted desc">표지와 비용 계산에 들어가요.</p>
+      <div class="rgrid">
+        ${fld('adv', '광고주 이름', 'placeholder="광고주 회사 이름" autocomplete="off"', 'w2')}
+        <div><label class="fl" for="r_month">월</label><select id="r_month" data-k="month">${Array.from({length:12}, (_, i) => `${i + 1}월`).map(m => `<option ${m === RPT.month ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+        ${fld('base_date', '집계 기준일', 'type="date"')}
+        ${price('price.kr', '건당 단가 (국내)')}
+        ${price('price.us', '건당 단가 (미국)')}
+        ${fld('kr_product', '국내 시딩 제품', 'placeholder="예: 나이아신아마이드 세럼"', 'w2')}
+        ${fld('us_product', '미국 시딩 제품', 'placeholder="예: 나이아신아마이드 세럼"', 'w2')}
+        <div class="w4"><label class="fl" for="r_subtitle">표지 부제 <span style="font-weight:400">· 월과 파트에 맞춰 자동으로 만들어져요. 고쳐도 돼요.</span></label>
+          <div class="subrow"><input id="r_subtitle" data-k="subtitle" value="${esc(RPT.subtitle)}"><button class="line" id="bSubAuto" ${RPT.subAuto ? 'disabled' : ''}>자동으로 되돌리기</button></div></div>
+      </div>
+    </section>
+
+    <section class="panel rsec" id="s2">
+      <h2><span class="no">②</span>넣을 파트</h2>
+      <p class="muted desc">체크한 파트만 보고서에 들어가요. 체크를 빼면 아래 칸이 접혀요.</p>
+      <div class="parts">${Object.keys(PART_NM).map(k => `<label class="part ${RPT.parts[k] ? 'on' : ''}"><input type="checkbox" data-part="${k}" ${RPT.parts[k] ? 'checked' : ''}><span>${PART_NM[k]}<small>${PDESC[k]}</small></span></label>`).join('')}</div>
+    </section>
+
+    <section class="panel rsec" id="s3"><h2><span class="no">③</span>블로그</h2><div id="s3b"></div></section>
+    <section class="panel rsec" id="s4"><h2><span class="no">④</span>키워드 노출 캡처</h2><div id="s4b"></div></section>
+
+    <div class="guide">
+      <h2>수치 엑셀 적는 법</h2>
+      <ul>
+        <li>숫자는 그대로 적어도 되고 '1.5만', '3천'처럼 적어도 숫자로 바꿔요.</li>
+        <li>좋아요·조회수·댓글을 숨긴 게시물은 '숨김'이라고 적어요. 보고서 표에는 '숨김'으로 나오고, 합계·평균·TOP 5에서는 빠져요.</li>
+        <li>비고에 '누락'이나 '삭제'라고 적은 건은 보고서에서 빠져요(친구공개 게시물도 '누락'으로).</li>
+        <li>비고에 '중복'이라고 적은 줄은 섭외 인원에서도 빠져요.</li>
+        <li>비고에 '블랙리스트'라고 적은 사람 자리는 빈자리 채움에 쓰지 않아요.</li>
+        <li>구분에 '여분'이라고 적은 줄(한 사람이 두 번째로 올린 영상, 틱톡·인스타 둘 다 올린 사람의 인스타)은 빈자리 채움을 켰을 때만 미업로드 자리를 채워요. 이때 보고서에는 그 자리 사람 아이디만 나와요.</li>
+        <li>사진 게시물은 조회수 집계에서 빠져요.</li>
+        <li>2차 활용 칸은 'O' 또는 '6개월'이면 동의로 쳐요.</li>
+        <li>광고주용 보고서에는 아이디만 들어가요. 메일·이름·주소·전화번호는 들어가지 않아요.</li>
+      </ul>
+    </div>
+    <section class="panel rsec" id="s5"><h2><span class="no">⑤</span>시딩 수치</h2><div id="s5b"></div></section>
+    <section class="panel rsec" id="s6"><h2><span class="no">⑥</span>PPT 만들기</h2><div id="s6b"></div></section>
+    <section class="panel rsec reqbox" id="s7">
+      <h2>네비에게 따로 부탁할 내용</h2>
+      <p class="muted desc">프로그램 규칙으로 안 되는 경우(예: 한 사람이 틱톡·인스타 2건을 올려서 미업로드 자리를 채워야 할 때)는 여기에 적어 주세요. 올린 파일과 함께 네비에게 넘어가요.</p>
+      <textarea id="reqText" rows="5" placeholder="예) @rosy_arbella가 2건 올렸으니 미업로드 1명 자리를 채워 주세요">${esc(RPT.reqText || '')}</textarea>
+      <div class="reqbtn"><button class="mid" id="bReq" ${(RPT.reqText || '').trim() ? '' : 'disabled'}>네비에게 요청 보내기</button><span class="muted">위에 채운 내용과 올린 파일이 같이 가요.</span></div>
+      <div class="reqlist"><div class="lh"><h3>보낸 요청</h3><button class="line small" id="bReqReload">새로고침</button></div><div id="reqs"><p class="muted">불러오는 중…</p></div></div>
+    </section>
+  </div>`;
+
+  const root = $('rpt');
+  // ① 기본 정보 · ③ 상품 칸 · ④ 캡처 설명 입력
+  root.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset.k) {
+      const k = t.dataset.k;
+      if (t.hasAttribute('data-num')) { const d = t.value.replace(/[^\d]/g, ''); setK(k, d === '' ? '' : Number(d)); }
+      else setK(k, t.value);
+      if (k === 'subtitle') { RPT.subAuto = false; $('bSubAuto').disabled = false; }
+      if (k === 'month' || k === 'adv' || k === 'base_date') syncSub();
+    } else if (t.dataset.p) {
+      const p = RPT.blog.products[t.dataset.p], f = t.dataset.f;
+      p[f] = f === 'goal' ? t.value.replace(/[^\d]/g, '') : t.value;
+      if (f === 'goal' && t.value !== p[f]) t.value = p[f];
+      if (f === 'short') root.querySelectorAll(`[data-ptitle="${t.dataset.p}"]`).forEach(x => x.textContent = pTitle(p));
+    } else if (t.dataset.cap) {
+      const [i, j] = t.dataset.cap.split(':').map(Number); RPT.blog.products[i].shots[j].caption = t.value; return;
+    } else return;
+    renderFoot();
+  });
+  root.addEventListener('focusout', e => { if (e.target.hasAttribute && e.target.hasAttribute('data-num')) e.target.value = won(getK(e.target.dataset.k)); });
+  // ② 파트 체크
+  root.addEventListener('change', e => {
+    const t = e.target; if (!t.dataset.part) return;
+    RPT.parts[t.dataset.part] = t.checked; t.closest('.part').classList.toggle('on', t.checked);
+    syncSub(); renderBlog(); renderSeed(); renderFoot();
+  });
+  $('bSubAuto').onclick = () => { RPT.subAuto = true; syncSub(); $('bSubAuto').disabled = true; renderFoot(); };
+  shotEvents();
+  $('reqText').addEventListener('input', e => { e.stopPropagation(); RPT.reqText = e.target.value; $('bReq').disabled = !RPT.reqText.trim(); });
+  $('bReq').onclick = sendReq;
+  $('bReqReload').onclick = loadReqs;
+  renderBlog(); renderSeed(); renderFoot(); loadReqs();
+}
+
+// 네비에게 점검 요청 (REPORT.sendRequest / REPORT.listRequests)
+const RPF = name => window.REPORT && typeof window.REPORT[name] === 'function' ? window.REPORT : (MOCK ? MOCK_REPORT : NO_REPORT);
+async function sendReq() {
+  const text = (RPT.reqText || '').trim(); if (!text) return;
+  const b = $('bReq'); b.disabled = true; b.textContent = '보내는 중…';
+  let r;
+  try { r = await RPF('sendRequest').sendRequest(rspec(), text, t => { b.textContent = t; }); } catch (e) { r = {error:e.message || '보내지 못했어요. 다시 눌러 주세요.'}; }
+  b.textContent = '네비에게 요청 보내기';
+  if (!r || r.error || !r.id) { b.disabled = false; return notice('요청을 못 보냈어요', (r && r.error) || '다시 눌러 주세요.'); }
+  RPT.reqText = ''; $('reqText').value = '';
+  modal(`<h2>요청을 보냈어요</h2><p style="margin:0;line-height:1.7">요청 번호 <b>${esc(r.id)}</b>를 보냈어요.<br>네비에게 <b>"보고서 요청 확인해"</b>라고 말해 주세요.</p><div class="btns"><button data-close>확인</button></div>`);
+  loadReqs();
+}
+async function loadReqs() {
+  if (!$('reqs')) return;
+  let list;
+  try { list = await RPF('listRequests').listRequests(); } catch (e) { if ($('reqs')) $('reqs').innerHTML = `<p class="err">${esc(e.message || '목록을 못 불러왔어요.')}</p>`; return; }
+  if (!$('reqs')) return;
+  const ST = {'대기':'wait', '작업 중':'work', '완료':'done'};
+  list = (list || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  $('reqs').innerHTML = list.length ? `<div class="tw"><table class="t sm">
+    <thead><tr><th>번호</th><th>보낸 때</th><th>광고주</th><th>부탁한 내용</th><th>상태</th><th></th></tr></thead>
+    <tbody>${list.map(q => `<tr>
+      <td class="nw"><b>${esc(q.id)}</b></td>
+      <td class="nw muted">${esc(String(q.at || '').slice(5, 16).replace('-', '.'))}</td>
+      <td class="nw">${esc(q.client || '-')}${q.month ? ` <span class="muted">${esc(q.month)}</span>` : ''}</td>
+      <td class="rtext">${esc(q.text)}${q.status === '완료' && q.reply ? `<div class="reply"><b>네비 답변</b>${esc(q.reply)}</div>` : ''}</td>
+      <td class="nw"><span class="st-${ST[q.status] || 'wait'}">${esc(q.status || '대기')}</span></td>
+      <td class="nw">${q.status === '완료' && /^https?:\/\//.test(q.result_url || '') ? `<a class="btnlink" href="${esc(q.result_url)}" target="_blank" rel="noopener noreferrer">완성본 받기</a>` : ''}</td>
+    </tr>`).join('')}</tbody></table></div>`
+    : '<p class="muted">아직 보낸 요청이 없어요.</p>';
+}
+function syncSub() { if (!RPT.subAuto) return; RPT.subtitle = autoSub(); if ($('r_subtitle')) $('r_subtitle').value = RPT.subtitle; }
+
+// ③ 블로그
+function renderBlog() {
+  const on = RPT.parts.blog;
+  $('s3').classList.toggle('off', !on); $('s4').classList.toggle('off', !on);
+  if (!on) { $('s3b').innerHTML = $('s4b').innerHTML = '<p class="folded">블로그를 넣지 않아서 접어 뒀어요. ②에서 블로그를 체크하면 다시 열려요.</p>'; return; }
+  const b = RPT.blog;
+  $('s3b').innerHTML = `
+    <div class="upl"><button class="mid" id="bBlog">${b ? '블로그 보고서 엑셀 다시 올리기' : '블로그 보고서 엑셀 올리기'}</button><input type="file" id="fBlog" accept=".xlsx,.xls" hidden>
+      <span class="muted">${b ? `올린 파일: ${esc(RPT.blogFile)} · 상품 ${b.products.length}개` : '시트 하나가 상품 하나예요. 올리면 시트마다 카드가 생겨요.'}</span></div>
+    ${warnList(b && b.warnings)}
+    ${b ? b.products.map(pcard).join('') : ''}`;
+  $('bBlog').onclick = () => $('fBlog').click();
+  $('fBlog').onchange = upBlog;
+  renderShots();
+}
+function pcard(p, i) {
+  const pf = (f, label, ph, attrs = '') => `<div><label class="fl">${label}</label><input data-p="${i}" data-f="${f}" value="${esc(p[f] ?? '')}" placeholder="${ph}" ${attrs}></div>`;
+  const link = it => it.url && /^https?:\/\//.test(it.url) ? `<a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a>` : esc(it.title);
+  return `<div class="pcard">
+    <div class="phead"><b data-ptitle="${i}">${esc(pTitle(p))}</b><span class="muted">시트 '${esc(p.sheet)}' · 글 ${p.items.length}개${p.period ? ' · ' + esc(p.period) : ''}</span></div>
+    <div class="pbody">
+      <div class="rgrid">
+        ${pf('short', '짧은 상품명', '표와 쪽 제목에 들어갈 이름')}
+        ${pf('full', '정식 상품명', '광고주 쪽 정식 이름')}
+        ${pf('keyword', '진행 키워드', '여러 개면 쉼표로 나눠 주세요')}
+        ${pf('goal', '목표 건수', '예: 10', 'inputmode="numeric"')}
+      </div>
+      <div class="tw mini"><table class="t sm">
+        <thead><tr><th class="n">번호</th><th>블로그명</th><th>제목</th><th>발행일</th><th class="n">좋아요</th><th class="n">댓글</th></tr></thead>
+        <tbody>${p.items.map(it => `<tr><td class="n">${nv(it.no)}</td><td class="nw">${nv(it.blogname)}</td><td class="title">${it.title ? link(it) : NONE}</td><td class="nw">${nv(it.date)}</td><td class="n">${nv(it.likes, true)}</td><td class="n">${nv(it.comments, true)}</td></tr>`).join('')
+          || '<tr><td colspan="6" class="empty">이 시트에서 읽힌 글이 없어요</td></tr>'}</tbody>
+      </table></div>
+    </div></div>`;
+}
+async function upBlog() {
+  const f = $('fBlog').files[0]; $('fBlog').value = ''; if (!f) return;
+  const btn = $('bBlog'); btn.disabled = true; btn.textContent = '엑셀 읽는 중…';
+  let r;
+  try { r = await RP().readBlog(f); } catch (e) { renderBlog(); return notice('엑셀을 못 읽었어요', e.message || '파일을 다시 확인해 주세요.'); }
+  if (!r || !(r.products || []).length) { renderBlog(); return notice('상품 시트를 못 찾았어요', '블로그 보고서 엑셀이 맞는지 확인해 주세요.'); }
+  // 다시 올려도 같은 시트에 적어 둔 상품명·키워드·캡처는 그대로 둬요
+  const old = RPT.blog ? RPT.blog.products : [];
+  RPT.blog = {warnings:r.warnings || [], products:r.products.map(p => {
+    const o = old.find(x => x.sheet === p.sheet) || {};
+    return {...p, items:p.items || [], short:o.short ?? p.short ?? p.sheet, full:o.full ?? '', keyword:o.keyword ?? '', goal:o.goal ?? '', shots:o.shots || []};
+  })};
+  old.filter(o => !RPT.blog.products.some(p => p.sheet === o.sheet)).forEach(o => o.shots.forEach(s => URL.revokeObjectURL(s.url)));
+  RPT.blogFile = f.name;
+  renderBlog(); renderFoot();
+  toast(`상품 ${RPT.blog.products.length}개를 읽었어요`);
+}
+
+// ④ 키워드 노출 캡처
+function renderShots() {
+  const b = RPT.blog;
+  if (!b) { $('s4b').innerHTML = '<p class="folded">③에서 블로그 보고서 엑셀을 먼저 올리면 상품마다 캡처 칸이 생겨요.</p>'; return; }
+  $('s4b').innerHTML = `<p class="muted desc">상품마다 검색 결과 캡처를 넣어요. 위에 있는 것부터 보고서에 들어가고, 설명은 캡처 아래 한 줄로 나와요.</p>`
+    + b.products.map((p, i) => `<div class="shotbox">
+      <h3><span data-ptitle="${i}">${esc(pTitle(p))}</span><span class="muted">캡처 ${p.shots.length}장</span></h3>
+      <div class="drop" data-drop="${i}">캡처 이미지를 여기로 끌어다 놓거나<button class="line small" data-pick="${i}">이미지 고르기</button><input type="file" accept="image/*" multiple hidden data-file="${i}"></div>
+      ${p.shots.length ? `<ol class="shots">${p.shots.map((s, j) => `<li class="shot">
+        <span class="num">${j + 1}</span><img src="${s.url}" alt="">
+        <input data-cap="${i}:${j}" value="${esc(s.caption)}" placeholder="설명 한 줄">
+        <span class="ops"><button class="line small" data-mv="${i}:${j}:-1" ${j === 0 ? 'disabled' : ''}>위로</button><button class="line small" data-mv="${i}:${j}:1" ${j === p.shots.length - 1 ? 'disabled' : ''}>아래로</button><button class="line small del" data-del="${i}:${j}">빼기</button></span>
+      </li>`).join('')}</ol>` : ''}
+    </div>`).join('');
+}
+function addShots(i, files) {
+  const imgs = [...files].filter(f => /^image\//.test(f.type));
+  if (!imgs.length) return toast('이미지 파일만 넣을 수 있어요');
+  RPT.blog.products[i].shots.push(...imgs.map(f => ({file:f, url:URL.createObjectURL(f), caption:f.name.replace(/\.[^.]+$/, '')})));
+  renderShots(); renderFoot();
+  toast(`캡처 ${imgs.length}장을 넣었어요` + (imgs.length < files.length ? ` (이미지가 아닌 ${files.length - imgs.length}개는 뺐어요)` : ''));
+}
+function shotEvents() {
+  const box = $('s4b');
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.pick) return box.querySelector(`[data-file="${b.dataset.pick}"]`).click();
+    if (b.dataset.mv) { const [i, j, d] = b.dataset.mv.split(':').map(Number), s = RPT.blog.products[i].shots; [s[j], s[j + d]] = [s[j + d], s[j]]; }
+    else if (b.dataset.del) { const [i, j] = b.dataset.del.split(':').map(Number), s = RPT.blog.products[i].shots; URL.revokeObjectURL(s[j].url); s.splice(j, 1); }
+    else return;
+    renderShots(); renderFoot();
+  });
+  box.addEventListener('change', e => { const t = e.target; if (t.dataset.file) { addShots(Number(t.dataset.file), t.files); t.value = ''; } });
+  box.addEventListener('dragover', e => { const d = e.target.closest('[data-drop]'); if (!d) return; e.preventDefault(); d.classList.add('over'); });
+  box.addEventListener('dragleave', e => { const d = e.target.closest('[data-drop]'); if (d && !d.contains(e.relatedTarget)) d.classList.remove('over'); });
+  box.addEventListener('drop', e => { const d = e.target.closest('[data-drop]'); if (!d) return; e.preventDefault(); d.classList.remove('over'); addShots(Number(d.dataset.drop), e.dataTransfer.files); });
+}
+
+// ⑤ 시딩 수치
+function renderSeed() {
+  const on = RPT.parts.kr || RPT.parts.us;
+  $('s5').classList.toggle('off', !on);
+  if (!on) { $('s5b').innerHTML = '<p class="folded">국내·미국 시딩을 넣지 않아서 접어 뒀어요. ②에서 체크하면 다시 열려요.</p>'; return; }
+  const d = RPT.seed, cols = ['kr', 'us'].filter(k => RPT.parts[k]), nm = {kr:'국내', us:'미국'};
+  const cell = (k, f, unit) => d && d[k] ? fmt(d[k][f] ?? 0) + unit : '<span class="muted">-</span>';
+  const drop = k => d && d[k] ? (d[k].dropped || []) : [];
+  $('s5b').innerHTML = `
+    <div class="upl"><button class="line mid" id="bTpl">입력 양식 받기</button><button class="mid" id="bSeed">${d ? '수치 엑셀 다시 올리기' : '수치 엑셀 올리기'}</button><input type="file" id="fSeed" accept=".xlsx,.xls" hidden>
+      <span class="muted">${d ? `올린 파일: ${esc(RPT.seedFile)}` : '양식을 받아 위 안내대로 채운 뒤 올려 주세요.'}</span></div>
+    ${warnList(d && d.warnings)}
+    ${d ? `<div class="tw sumtbl"><table class="t">
+      <thead><tr><th></th>${cols.map(k => `<th class="n">${nm[k]}</th>`).join('')}</tr></thead>
+      <tbody>
+        <tr><td>섭외 인원</td>${cols.map(k => `<td class="n">${cell(k, 'target', '명')}</td>`).join('')}</tr>
+        <tr><td>게시 완료</td>${cols.map(k => `<td class="n">${cell(k, 'posts', '건')}</td>`).join('')}</tr>
+        <tr><td>조회수 있는 건</td>${cols.map(k => `<td class="n">${cell(k, 'views_n', '건')}</td>`).join('')}</tr>
+        <tr><td>숨김</td>${cols.map(k => `<td class="n">${cell(k, 'hidden_n', '건')}</td>`).join('')}</tr>
+        <tr><td>누락·삭제로 빠진 건</td>${cols.map(k => `<td class="n ${drop(k).length ? 'red' : ''}">${d[k] ? drop(k).length + '건' : '<span class="muted">-</span>'}</td>`).join('')}</tr>
+      </tbody></table></div>
+      ${cols.some(k => drop(k).length) ? `<div class="dropped">${cols.filter(k => drop(k).length).map(k => `<div><h3>${nm[k]}에서 빠진 건</h3><ul>${drop(k).map(x => `<li>@${esc(x.user)} <span class="muted">${esc(x.why || '')}</span></li>`).join('')}</ul></div>`).join('')}</div>` : ''}` : ''}
+    <label class="fillchk"><input type="checkbox" id="cFill" ${RPT.fill ? 'checked' : ''}><span>빈자리 채움 쓰기<small>구분에 '여분'이라고 적은 영상으로 미업로드 자리를 채워요. 보고서에는 그 자리 사람 아이디만 나와요.</small></span></label>`;
+  $('bTpl').onclick = () => { try { RP().template(); } catch (e) { notice('양식을 못 받았어요', e.message || '다시 눌러 주세요.'); } };
+  $('bSeed').onclick = () => $('fSeed').click();
+  $('fSeed').onchange = upSeed;
+  $('cFill').onchange = e => { RPT.fill = e.target.checked; syncSub(); renderFoot(); };
+}
+async function upSeed() {
+  const f = $('fSeed').files[0]; $('fSeed').value = ''; if (!f) return;
+  const btn = $('bSeed'); btn.disabled = true; btn.textContent = '엑셀 읽는 중…';
+  let r;
+  try { r = await RP().readSeeding(f); } catch (e) { renderSeed(); return notice('엑셀을 못 읽었어요', e.message || '파일을 다시 확인해 주세요.'); }
+  if (!r || (!r.kr && !r.us)) { renderSeed(); return notice('수치를 못 찾았어요', '입력 양식으로 만든 엑셀이 맞는지 확인해 주세요.'); }
+  RPT.seed = r; RPT.seedFile = f.name;
+  syncSub(); renderSeed(); renderFoot();
+  toast('시딩 수치를 읽었어요');
+}
+
+// ⑥ PPT 만들기
+function rspec() {
+  const ps = RPT.parts;
+  return {adv:RPT.adv.trim(), month:RPT.month, base_date:RPT.base_date, ae:RPT.ae.trim(), email:RPT.email.trim(), phone:RPT.phone.trim(),
+    price:{kr:RPT.price.kr, us:RPT.price.us}, kr_product:RPT.kr_product.trim(), us_product:RPT.us_product.trim(), subtitle:RPT.subtitle.trim(), parts:{...ps},
+    blog:ps.blog && RPT.blog ? RPT.blog.products.map(p => ({sheet:p.sheet, short:pTitle(p), full:p.full.trim(), keyword:p.keyword.trim(), goal:p.goal === '' ? '' : Number(p.goal),
+      period:p.period || '', items:p.items, shots:p.shots.map(s => ({file:s.file, caption:s.caption}))})) : [],
+    seeding:{kr:ps.kr && RPT.seed ? RPT.seed.kr || null : null, us:ps.us && RPT.seed ? RPT.seed.us || null : null, fill_empty:RPT.fill}};
+}
+function rmissing() {
+  const m = [], ps = RPT.parts;
+  if (!RPT.adv.trim()) m.push('① 광고주 이름');
+  if (!RPT.base_date) m.push('① 집계 기준일');
+  if (ps.kr && RPT.price.kr === '') m.push('① 건당 단가 (국내)');
+  if (ps.us && RPT.price.us === '') m.push('① 건당 단가 (미국)');
+  if (!ps.blog && !ps.kr && !ps.us) m.push('② 넣을 파트를 하나 이상 체크');
+  if (ps.blog && !RPT.blog) m.push('③ 블로그 보고서 엑셀 올리기');
+  if (ps.blog && RPT.blog) RPT.blog.products.forEach(p => { if (p.goal === '') m.push(`③ '${pTitle(p)}' 목표 건수`); });
+  if ((ps.kr || ps.us) && !RPT.seed) m.push('⑤ 수치 엑셀 올리기');
+  if (RPT.seed) ['kr', 'us'].forEach(k => { if (ps[k] && !RPT.seed[k]) m.push(`⑤ 올린 엑셀에 ${k === 'kr' ? '국내' : '미국'} 수치가 없어요`); });
+  return m;
+}
+function renderFoot() {
+  if (!$('s6b')) return;
+  const miss = rmissing();
+  const soft = RPT.parts.blog && RPT.blog ? RPT.blog.products.filter(p => !p.shots.length).map(p => `'${pTitle(p)}'`) : [];
+  let pages = null; try { pages = RP().pageCount(rspec()); } catch (e) {}
+  $('s6b').innerHTML = `
+    ${miss.length ? `<div class="todo"><b>아직 채워야 할 것 ${miss.length}가지</b><ul>${miss.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    ${soft.length ? `<p class="soft">${esc(soft.join(', '))} 캡처가 없어요. 없어도 만들 수는 있어요.</p>` : ''}
+    <p class="pages">${pages ? `이대로 만들면 <b>${fmt(pages)}쪽</b>이에요.` : '쪽 수는 엑셀을 올리면 계산돼요.'}</p>
+    <button class="huge" id="bBuild" ${miss.length ? 'disabled' : ''}>PPT 만들기</button>`;
+  $('bBuild').onclick = buildPpt;
+}
+async function buildPpt() {
+  const b = $('bBuild'); b.disabled = true; b.textContent = 'PPT 만드는 중… 잠깐만 기다려 주세요';
+  try { await RP().build(rspec()); toast('PPT를 만들었어요. 내려받은 파일을 확인해 주세요'); }
+  catch (e) { notice('PPT를 못 만들었어요', e.message || '다시 눌러 주세요.'); }
+  renderFoot();
+}
+
 // ════════ 가짜 데이터 (MOCK = true일 때만 씀) ════════
 const MOCK_KEY = 'neosad';
 let MDB = null;
@@ -885,6 +1314,44 @@ async function mockParse() {
   out.push({u:'new_reply_' + Math.floor(Math.random() * 900 + 100), email:''});
   return out;
 }
+// 가짜 REPORT: report.js가 없을 때 통합보고서 화면만 돌려 보는 용도
+const MOCK_REPORT = {
+  template() { console.log('[입력 양식 받기]'); toast('입력 양식 엑셀을 받았어요 (가짜)'); },
+  async readBlog(file) {
+    await new Promise(r => setTimeout(r, 400));
+    const names = ['하루살림 일기', '오늘도 맑음', '서울 엄마 기록', '뷰티노트', '먹고 쓰고 남기기', '주말엔 홈카페', '피부 일기장', '살림 고수의 하루'];
+    const items = (n, prod, gap) => Array.from({length:n}, (_, i) => ({no:i + 1, blogname:names[i % names.length],
+      title:`${prod} ${['한 달 써 본 솔직 후기', '바르고 나서 달라진 점', '가성비 비교해 봤어요', '아침 루틴에 넣어 봤어요'][i % 4]}`,
+      url:'https://blog.naver.com/sample' + i, date:i === gap ? '' : `2026.11.${String(3 + i * 2).padStart(2, '0')}`,
+      likes:i === gap + 1 ? '' : 8 + (i * 7) % 40, comments:i === gap + 2 ? '' : (i * 3) % 12}));
+    return {products:[
+      {sheet:'쿨링 선크림', period:'2026.11.01 ~ 2026.11.30', items:items(12, '쿨링 선크림', 4)},
+      {sheet:'수분 앰플', period:'2026.11.05 ~ 2026.11.28', items:items(7, '수분 앰플', 2)}],
+      warnings:["'수분 앰플' 시트 3번째 글에 발행일이 없어요."]};
+  },
+  async readSeeding(file) {
+    await new Promise(r => setTimeout(r, 400));
+    return {kr:{target:40, posts:36, views_n:31, hidden_n:3, dropped:[{user:'haru_daily', why:'누락'}, {user:'mom.cook22', why:'삭제'}, {user:'ggul_home', why:'누락 (친구공개)'}]},
+      us:{target:20, posts:17, views_n:15, hidden_n:1, dropped:[{user:'summer.olive', why:'누락'}]},
+      warnings:["국내 시트 12번째 줄 조회수 '1.5만'을 15,000으로 바꿨어요."]};
+  },
+  pageCount(s) {
+    let n = 3;  // 표지·목차·마무리
+    if (s.parts.blog && s.blog.length) n += 1 + s.blog.reduce((a, p) => a + 1 + Math.ceil(p.items.length / 10) + Math.ceil(p.shots.length / 2), 0);
+    ['kr', 'us'].forEach(k => { if (s.parts[k] && s.seeding[k]) n += 3; });
+    return n;
+  },
+  async build(s) { await new Promise(r => setTimeout(r, 900)); console.log('[PPT 만들기]', s); },
+  _reqs:[{id:'R-1203-1', at:'2026-12-03 15:20:00', client:'선크림 브랜드', month:'11월', text:'@summer.olive가 틱톡·인스타 2건 올렸어요. 인스타 건으로 미업로드 1명 자리 채워 주세요.', status:'완료', result_url:'https://example.com/sample-report.pptx', reply:'@haru_daily 자리를 @summer.olive 인스타 게시물로 채웠어요. 표 7쪽에 반영했어요.'},
+    {id:'R-1209-1', at:'2026-12-09 11:05:00', client:'홈카페 원두', month:'11월', text:'미국 시딩 2명 조회수를 캡처 보고 다시 확인 부탁해요.', status:'작업 중', result_url:'', reply:''}],
+  async sendRequest(s, text) {
+    await new Promise(r => setTimeout(r, 500));
+    const t = nowStr(), id = `R-${t.slice(5, 7)}${t.slice(8, 10)}-${this._reqs.length + 1}`;
+    this._reqs.push({id, at:t, client:s.adv, month:s.month, text, status:'대기', result_url:'', reply:''});
+    console.log('[네비 요청]', s, text); return {id};
+  },
+  async listRequests() { await new Promise(r => setTimeout(r, 200)); return JSON.parse(JSON.stringify(this._reqs)); },
+};
 
 route();
 </script>
