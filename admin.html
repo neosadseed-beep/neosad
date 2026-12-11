@@ -124,6 +124,10 @@
   .ch-X { color:var(--no); font-weight:700; }
   .ch- { color:var(--faint); }
   .t td.note { color:var(--sub); font-size:13.5px; max-width:340px; }
+  .t td.num-ed { cursor:pointer; }
+  .t td.num-ed span { border-bottom:1px dotted #9aa39b; }
+  .t td.num-ed:hover span { color:var(--accent); border-bottom-color:var(--accent); }
+  .t td.num-ed .put { color:var(--accent); font-weight:600; font-size:13px; }
   .t th.ck, .t td.ck { width:44px; padding-right:0; }
   .t td.ck input, .t th.ck input { cursor:pointer; vertical-align:middle; }
   .t td.ck input:disabled { cursor:default; opacity:.4; }
@@ -722,6 +726,7 @@ function drawB() {
   $('bUp').onclick = () => $('upf').click();
   $('upf').onchange = upload;
   $('chs').onclick = e => { const b = e.target.closest('button'); if (b) { CH = b.dataset.ch; renderB(); } };
+  $('tbB').onclick = e => { const td = e.target.closest('td[data-ed]'); if (td) editNums(td.dataset.ed); };
   $('tbB').onchange = e => { const c = e.target.closest('input[data-u]'); if (!c) return; c.checked ? SEL.add(c.dataset.u) : SEL.delete(c.dataset.u); c.closest('tr').classList.toggle('picked', c.checked); drawSel(); };
   $('ckAll').onchange = e => { visibleB().filter(r => !isSus(r)).forEach(r => e.target.checked ? SEL.add(r.u) : SEL.delete(r.u)); renderB(); };
   $('bPickChosen').onclick = () => { const n = confB().filter(r => r.choice === 'O').length; if (!n) return toast('아직 광고주가 선정한 사람이 없어요'); confB().filter(r => r.choice === 'O').forEach(r => SEL.add(r.u)); renderB(); toast(`선정된 ${n}명을 체크했어요`); };
@@ -819,12 +824,46 @@ function renderB() {
       <td class="ck"><input type="checkbox" data-u="${esc(r.u)}" ${SEL.has(r.u) ? 'checked' : ''} ${isSus(r) ? 'disabled title="브랜드 의심이라 체크할 수 없어요"' : ''}></td>
       <td><a class="id" href="${esc(r.url || P.url(r.u))}" target="_blank" rel="noopener noreferrer">@${esc(r.u)}</a>
         ${isSus(r) ? `<div class="sus-note">브랜드 계정 의심 · 광고주 화면에 안 올라가요</div>${r.why ? `<div class="sus-why">${esc(r.why)}</div>` : ''}` : ''}</td>
-      <td class="n">${fmt(r.f)}</td><td class="n">${fmt(r.ra)}</td>
+      <td class="n num-ed" data-ed="${esc(r.u)}" title="눌러서 직접 입력">${numCell(r.f)}</td><td class="n num-ed" data-ed="${esc(r.u)}" title="눌러서 직접 입력">${numCell(r.ra)}</td>
       <td>${r.email ? esc(r.email) : '<span class="muted">없음</span>'}</td>
       <td class="nw">${isSus(r) ? '<span class="muted">-</span>' : `<span class="ch-${esc(r.choice)}">${CHN[r.choice] ?? esc(r.choice)}</span>`}</td>
       <td class="note">${esc(r.note) || '<span class="muted">-</span>'}</td></tr>`).join('')
     || `<tr><td colspan="7" class="empty">${conf.length ? '여기에 해당하는 사람이 없어요' : '아직 참여 확정된 사람이 없어요. 위에서 회신 온 사람 엑셀을 올려 주세요.'}</td></tr>`;
   drawSel();
+}
+// 팔로워·평균 조회수 직접 입력 (급할 때). '1.5만', '3천', '12,000' 모두 됨
+const numCell = n => n == null || n === '' ? '<span class="put">입력</span>' : `<span>${fmt(n)}</span>`;
+function parseNum(s) {
+  s = String(s || '').replace(/[,\s]/g, '').replace(/명|회$/g, '');
+  if (!s) return null;
+  const m = s.match(/^(\d+(?:\.\d+)?)(만|천|k|K|m|M)?$/);
+  if (!m) return NaN;
+  return Math.round(Number(m[1]) * ({'만':10000, '천':1000, k:1000, K:1000, m:1e6, M:1e6}[m[2]] || 1));
+}
+function editNums(u) {
+  const r = ROWS.find(x => x.u === u); if (!r) return;
+  const close = modal(`<h2>@${esc(u)} 수치 직접 입력</h2>
+    <p class="muted" style="margin:-6px 0 14px;line-height:1.6">급할 때 쓰는 칸이에요. 저장하면 광고주 화면에도 바로 들어가고, 수집기는 이 사람을 다시 열지 않아요. 비워 둔 칸은 그대로 둬요.</p>
+    <form id="nf">
+      <label class="fl" for="nfF">팔로워</label>
+      <input id="nfF" inputmode="numeric" autocomplete="off" value="${r.f ?? ''}" placeholder="예: 12000 또는 1.2만">
+      <label class="fl" for="nfR" style="margin-top:12px">평균 조회수</label>
+      <input id="nfR" inputmode="numeric" autocomplete="off" value="${r.ra ?? ''}" placeholder="예: 3500 또는 3.5천">
+      <div class="err" id="nfErr"></div>
+      <div class="btns"><button type="button" class="line" data-close>닫기</button><button id="nfGo">저장</button></div>
+    </form>`);
+  $('nfF').focus();
+  $('nf').onsubmit = async e => {
+    e.preventDefault();
+    const f = parseNum($('nfF').value), ra = parseNum($('nfR').value);
+    if (Number.isNaN(f) || Number.isNaN(ra)) return $('nfErr').textContent = "숫자로 넣어 주세요. '1.5만', '3천'처럼 적어도 돼요.";
+    if (f == null && ra == null) return $('nfErr').textContent = '팔로워나 평균 조회수 중 하나는 넣어 주세요.';
+    $('nfGo').disabled = true; $('nfGo').textContent = '저장 중…';
+    const res = await api({action:'pool_set_nums', cid:CAMP.cid, u, f, ra}); if (!res) return;
+    if (res.error) { $('nfGo').disabled = false; $('nfGo').textContent = '저장'; return $('nfErr').textContent = res.error; }
+    r.f = res.f; r.ra = res.ra;
+    close(); renderB(); toast(`@${u} 수치를 저장했어요`);
+  };
 }
 async function upload() {
   const f = $('upf').files[0]; $('upf').value = ''; if (!f) return;
@@ -849,6 +888,7 @@ async function upload() {
       <tr${added.length ? ' class="sub-top"' : ''}><th>명단에 없던 사람 새로 추가</th><td>${fmt(added.length)}명</td></tr>
       ${added.length ? `<tr class="sub"><th colspan="2" class="muted" style="font-size:13px;padding-bottom:10px">${added.map(u => '@' + esc(u)).join(', ')}<br>팔로워 같은 수치는 김현민 대표 수집기가 채워요.</th></tr>` : ''}
       <tr><th>브랜드 의심이라 광고주 화면에 안 올라간 사람</th><td class="${r.suspect ? 'red' : ''}">${fmt(r.suspect)}명</td></tr>
+      ${r.copied ? `<tr><th>다른 캠페인에 있던 팔로워·조회수를 그대로 가져온 사람</th><td>${fmt(r.copied)}명</td></tr>` : ''}
       ${r.noted ? `<tr><th>광고주 참고사항을 넣거나 바꾼 사람</th><td>${fmt(r.noted)}명</td></tr>` : ''}
     </table>
     <div class="btns"><button data-close>확인</button></div>`);
@@ -1256,6 +1296,11 @@ async function mockCall(b) {
     case 'pool_camp_rename': if (!c) return {error:'캠페인을 못 찾았어요'}; c.name = b.name; return {ok:true};
     case 'pool_list': if (!c) return {error:'캠페인을 못 찾았어요'}; return clone({rows:rs});
     case 'pool_mark_dl': { if (!c) return {error:'캠페인을 못 찾았어요'}; const t = nowStr(), set = new Set(b.users); let n = 0; rs.forEach(r => { if (set.has(r.u) && !r.dl_at) { r.dl_at = t; n++; } }); return {ok:true, n}; }
+    case 'pool_set_nums': {
+      const r = rs.find(x => x.u === b.u); if (!r) return {error:'명단에 없는 아이디예요'};
+      if (b.f != null) r.f = b.f; if (b.ra != null) r.ra = b.ra;
+      return {ok:true, f:r.f, ra:r.ra};
+    }
     case 'pool_confirm': {
       if (!c) return {error:'캠페인을 못 찾았어요'};
       let moved = 0, already = 0, suspect = 0; const added = [], seen = new Set();
